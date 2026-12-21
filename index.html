@@ -46,6 +46,7 @@ button{cursor:pointer}
 .btn.danger{color:var(--danger);border-color:var(--danger)}
 .btn.small{padding:6px 10px;font-size:14px}
 .btn:disabled{opacity:.6;cursor:default}
+.box input{width:100%;padding:12px;margin-bottom:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
 .err{color:var(--danger);font-size:14px;margin-top:10px;white-space:pre-wrap}
 
 /* app shell */
@@ -132,9 +133,24 @@ form textarea{min-height:90px;resize:vertical}
 <div id="login" class="screen" hidden>
   <div class="box">
     <h1 id="loginTitle">Family Tree</h1>
-    <p>Private family tree. Sign in with an approved Google account.</p>
-    <button id="btnLogin" class="btn primary" style="width:100%">Sign in with Google</button>
+    <p>Private family tree. Sign in with your Google account first, then you'll be asked for the family password.</p>
+    <button id="btnLogin" class="btn primary" style="width:100%" type="button">Sign in with Google</button>
     <div id="loginErr" class="err"></div>
+  </div>
+</div>
+
+<!-- Family password gate -->
+<div id="gate" class="screen" hidden>
+  <div class="box">
+    <h1>Family password</h1>
+    <p>Signed in as <b id="gateEmail"></b>.<br>Enter the family password to continue.</p>
+    <form id="gateForm">
+      <input id="gnm" type="text" placeholder="Your name (shown when you edit)" maxlength="40" autocomplete="name" required>
+      <input id="gpw" type="password" placeholder="Family password" required autocomplete="off">
+      <button class="btn primary" style="width:100%" type="submit">Enter</button>
+    </form>
+    <div id="gateErr" class="err"></div>
+    <p style="margin:14px 0 0"><button id="gateOut" class="btn small" type="button">Use a different Google account</button></p>
   </div>
 </div>
 
@@ -142,7 +158,7 @@ form textarea{min-height:90px;resize:vertical}
 <div id="denied" class="screen" hidden>
   <div class="box">
     <h1>No access</h1>
-    <p><b id="deniedEmail"></b> is not on the approved list. Ask the family admin to add this Gmail address, then sign in again.</p>
+    <p>There was a problem checking access for <b id="deniedEmail"></b>. Please sign out and try again.</p>
     <button id="btnDeniedOut" class="btn">Sign out</button>
   </div>
 </div>
@@ -167,7 +183,7 @@ form textarea{min-height:90px;resize:vertical}
     </div>
     <div id="menu" hidden>
       <div class="who" id="menuWho"></div>
-      <button id="menuAdmins">Manage approved people</button>
+      <button id="menuAdmins">Who has access</button>
       <button id="menuOut">Sign out</button>
     </div>
   </header>
@@ -238,6 +254,8 @@ let view = store.get('ft_view', 'tree');
 let query = '';
 let modalState = null;
 
+const editor = () => (store.get('ft_name', '').trim() || me);
+let isOwner = false;
 async function login() {
   $('#loginErr').textContent = '';
   try { await signInWithPopup(auth, provider); }
@@ -255,21 +273,40 @@ const logout = () => signOut(auth);
 $('#btnDeniedOut').onclick = logout;
 $('#menuOut').onclick = logout;
 
+function enterApp() {
+  show($('#gate'), false); show($('#denied'), false); show($('#app'));
+  $('#menuWho').textContent = 'Signed in as ' + me + ' · app version 5';
+  show($('#menuAdmins'), isOwner);
+  startListening();
+}
+function showGate(msg) {
+  show($('#app'), false); show($('#login'), false); show($('#gate'));
+  $('#gateEmail').textContent = me; $('#gnm').value = store.get('ft_name', ''); $('#gateErr').textContent = msg || '';
+}
+$('#gateOut').onclick = logout;
+$('#gateForm').onsubmit = async e => {
+  e.preventDefault(); $('#gateErr').textContent = '';
+  const name = $('#gnm').value.trim(); store.set('ft_name', name);
+  try {
+    await setDoc(doc(db, 'members', auth.currentUser.uid), { code: $('#gpw').value, email: me, name, joinedAt: serverTimestamp() });
+    $('#gpw').value = ''; enterApp();
+  } catch (ex) {
+    $('#gateErr').textContent = ex.code === 'permission-denied' ? 'Wrong password. Please try again.' : (ex.message || String(ex));
+  }
+};
+
 onAuthStateChanged(auth, async user => {
   if (unsub) { unsub(); unsub = null; }
-  people = new Map(); closeModal();
-  if (!user) { me = null; show($('#app'), false); show($('#denied'), false); show($('#login')); return; }
+  people = new Map(); closeModal(); isOwner = false;
+  if (!user) { me = null; show($('#app'), false); show($('#gate'), false); show($('#denied'), false); show($('#login')); return; }
   me = (user.email || '').toLowerCase();
-  show($('#login'), false);
+  show($('#login'), false); show($('#gate'), false); show($('#denied'), false);
+  try { if ((await getDoc(doc(db, 'admins', me))).exists()) { isOwner = true; return enterApp(); } } catch (e) { console.error(e); }
   try {
-    const snap = await getDoc(doc(db, 'admins', me));
-    if (!snap.exists()) { $('#deniedEmail').textContent = me; show($('#denied')); show($('#app'), false); return; }
-  } catch (e) {
-    $('#deniedEmail').textContent = me; show($('#denied')); console.error(e); return;
-  }
-  show($('#denied'), false); show($('#app'));
-  $('#menuWho').textContent = 'Signed in as ' + me;
-  startListening();
+    const m = await getDoc(doc(db, 'members', user.uid));
+    if (m.exists()) { if (!store.get('ft_name', '') && m.data().name) store.set('ft_name', m.data().name); return enterApp(); }
+  } catch (e) { console.error(e); }
+  showGate();
 });
 
 function startListening() {
@@ -281,7 +318,7 @@ function startListening() {
       snap.docChanges().forEach(ch => {
         if (ch.doc.metadata.hasPendingWrites) return;
         const d = ch.doc.data();
-        if (d.updatedBy === me && ch.type !== 'removed') return;
+        if (d.updatedBy === editor() && ch.type !== 'removed') return;
         const who = (d.updatedBy || 'Someone').split('@')[0];
         msgs.push(ch.type === 'removed' ? `${d.name} was removed` : `${d.name} was ${ch.type === 'added' ? 'added' : 'updated'} by ${who}`);
       });
@@ -297,7 +334,7 @@ function startListening() {
   }, err => {
     console.error(err);
     $('#liveDot').classList.add('off');
-    if (err.code === 'permission-denied') { $('#deniedEmail').textContent = me; show($('#denied')); show($('#app'), false); }
+    if (err.code === 'permission-denied') { if (unsub) { unsub(); unsub = null; } showGate('The family password has changed. Please enter the new one.'); }
     else toast('Connection problem: ' + err.message);
   });
 }
@@ -591,9 +628,7 @@ function openModal(...content) {
   show($('#overlay')); sheet.scrollTop = 0;
 }
 function closeModal() { modalState = null; show($('#overlay'), false); }
-// Forms never close by clicking outside or pressing Escape, so typing is never lost
-$('#overlay').addEventListener('pointerdown', e => { if (e.target === $('#overlay') && modalState?.kind !== 'form') closeModal(); });
-window.addEventListener('keydown', e => { if (e.key === 'Escape' && modalState?.kind !== 'form') closeModal(); });
+// Pop-up boxes only close with the × button or Cancel (never by clicking outside or pressing Escape)
 
 function relBlock(title, ids) {
   if (!ids.length) return null;
@@ -711,7 +746,7 @@ async function savePerson(id, fields, parents, spouses, children) {
   const full = addCh.find(c => (people.get(c).parents || []).length >= 2);
   if (full) throw new Error(`${people.get(full).name} already has 2 parents. Remove one first.`);
 
-  const stamp = { updatedAt: serverTimestamp(), updatedBy: me };
+  const stamp = { updatedAt: serverTimestamp(), updatedBy: editor() };
   const batch = writeBatch(db);
   batch.set(ref, { ...fields, parents, spouses, ...stamp, ...(id ? {} : { createdAt: serverTimestamp() }) }, { merge: true });
   spouses.filter(s => !oldSp.includes(s)).forEach(s => batch.update(doc(db, 'people', s), { spouses: arrayUnion(pid), ...stamp }));
@@ -728,7 +763,7 @@ async function removePerson(id) {
   try {
     const batch = writeBatch(db);
     batch.delete(doc(db, 'people', id));
-    const stamp = { updatedAt: serverTimestamp(), updatedBy: me };
+    const stamp = { updatedAt: serverTimestamp(), updatedBy: editor() };
     people.forEach(q => {
       if ((q.parents || []).includes(id)) batch.update(doc(db, 'people', q.id), { parents: arrayRemove(id), ...stamp });
       if ((q.spouses || []).includes(id)) batch.update(doc(db, 'people', q.id), { spouses: arrayRemove(id), ...stamp });
@@ -738,22 +773,33 @@ async function removePerson(id) {
   } catch (e) { toast('Could not delete: ' + e.message); }
 }
 
-/* ---------- approved people (admin list) ---------- */
+/* ---------- access (owners + family members who joined) ---------- */
 async function openAdmins() {
   modalState = { kind: 'admins' };
-  const list = h('div'), err = h('div', { class: 'err' });
+  const list = h('div'), mem = h('div'), err = h('div', { class: 'err' });
   const email = h('input', { type: 'email', placeholder: 'name@gmail.com', autocapitalize: 'none' });
   async function load() {
     list.replaceChildren(h('div', { class: 'muted', text: 'Loading…' }));
+    mem.replaceChildren(h('div', { class: 'muted', text: 'Loading…' }));
     try {
       const snap = await getDocs(collection(db, 'admins'));
       const rows = []; snap.forEach(d => rows.push(d.id)); rows.sort();
       list.replaceChildren(...rows.map(em => h('div', { class: 'adminrow' }, h('span', { text: em + (em === me ? ' (you)' : '') }),
         em === me ? null : h('button', { class: 'btn small danger', onclick: async () => {
-          if (!confirm(`Remove access for ${em}?`)) return;
+          if (!confirm(`Remove owner ${em}?`)) return;
           try { await deleteDoc(doc(db, 'admins', em)); load(); } catch (e) { err.textContent = e.message; }
         } }, 'Remove'))));
     } catch (e) { list.replaceChildren(); err.textContent = e.message; }
+    try {
+      const snap = await getDocs(collection(db, 'members'));
+      const rows = []; snap.forEach(d => rows.push({ id: d.id, ...d.data() })); rows.sort((a, b) => (a.email || '').localeCompare(b.email || ''));
+      mem.replaceChildren(...(rows.length ? rows.map(r => h('div', { class: 'adminrow' },
+        h('span', { text: `${r.name || '(no name)'} — ${r.email}` }),
+        h('button', { class: 'btn small danger', onclick: async () => {
+          if (!confirm(`Remove ${r.email}? They will need the password again to rejoin.`)) return;
+          try { await deleteDoc(doc(db, 'members', r.id)); load(); } catch (e) { err.textContent = e.message; }
+        } }, 'Remove'))) : [h('div', { class: 'muted', text: 'Nobody has joined yet.' })]));
+    } catch (e) { mem.replaceChildren(); err.textContent = e.message; }
   }
   const add = async ev => {
     ev.preventDefault(); err.textContent = '';
@@ -762,11 +808,12 @@ async function openAdmins() {
     try { await setDoc(doc(db, 'admins', em), { addedBy: me, addedAt: serverTimestamp() }); email.value = ''; load(); }
     catch (e) { err.textContent = e.message; }
   };
-  openModal(h('h2', { text: 'Approved people' }),
-    h('p', { class: 'muted', text: 'Only these Google accounts can view or edit the family tree.' }),
-    h('form', { onsubmit: add }, h('label', { text: 'Add a Gmail address' }), email,
-      h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'submit' }, 'Add'))),
-    err, h('h4', { class: 'muted', text: 'CURRENT LIST' }), list);
+  openModal(h('h2', { text: 'Who has access' }),
+    h('h4', { class: 'muted', text: 'FAMILY MEMBERS WHO ENTERED THE PASSWORD' }), mem,
+    h('h4', { class: 'muted', style: 'margin-top:18px', text: 'OWNERS (SKIP THE PASSWORD, CAN MANAGE ACCESS)' }), list,
+    h('form', { onsubmit: add }, h('label', { text: 'Add another owner (Google email)' }), email,
+      h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'submit' }, 'Add owner'))),
+    err);
   load();
 }
 
