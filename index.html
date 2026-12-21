@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6f4f">
+<title>Family Tree</title>
+
+<!-- ============================================================
+     STEP 1 — PASTE YOUR FIREBASE SETTINGS HERE (see SETUP.md)
+     ============================================================ -->
+<script>
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCkwjYnGHgdQAiosQmMl1cz0N7GWwaNUIQ",
+  authDomain: "ismail-family-lineag.firebaseapp.com",
+  projectId: "ismail-family-lineag",
+  storageBucket: "ismail-family-lineag.firebasestorage.app",
+  messagingSenderId: "654440606733",
+  appId: "1:654440606733:web:76a13d44bd3874b1717944"
+};
+window.APP_TITLE = "Family Tree";   // change if you like, e.g. "The Rahman Family"
+</script>
+<!-- ============================================================ -->
+
+<style>
+:root{
+  --bg:#f4f6f3; --panel:#ffffff; --text:#1d2a22; --muted:#6a7a70; --line:#cfd8d1;
+  --brand:#2f6f4f; --brand-2:#e6f2ea; --danger:#b3382c; --card:#ffffff; --edge:#8aa597; --shadow:0 2px 10px rgba(0,0,0,.12);
+  --dead:#eceeed;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#121815; --panel:#1b231f; --text:#e8efe9; --muted:#97a69c; --line:#2e3b34;
+    --brand:#58b184; --brand-2:#22322a; --danger:#e57a6e; --card:#1f2a25; --edge:#5d786a; --shadow:0 2px 12px rgba(0,0,0,.5); --dead:#252e29; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.screen{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+.box{background:var(--panel);border-radius:16px;box-shadow:var(--shadow);padding:28px;max-width:420px;width:100%}
+.box h1{margin:0 0 6px;font-size:26px}
+.box p{color:var(--muted);margin:8px 0 18px}
+.btn{border:1px solid var(--line);background:var(--panel);padding:10px 14px;border-radius:10px;font-weight:600}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.small{padding:6px 10px;font-size:14px}
+.btn:disabled{opacity:.6;cursor:default}
+.err{color:var(--danger);font-size:14px;margin-top:10px;white-space:pre-wrap}
+
+/* app shell */
+#app{height:100%;display:flex;flex-direction:column}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:8px 12px calc(8px);padding-top:max(8px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;z-index:20;position:relative}
+.row{display:flex;gap:8px;align-items:center}
+.title{font-weight:800;font-size:18px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live{width:9px;height:9px;border-radius:50%;background:#2ecc71;display:inline-block;margin-right:6px}
+.live.off{background:#c0392b}
+.search{position:relative;flex:1;min-width:0}
+.search input{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+#results{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);max-height:50vh;overflow:auto;z-index:30}
+#results button{display:flex;width:100%;gap:10px;align-items:center;border:0;background:none;padding:8px 10px;text-align:left}
+#results button:hover{background:var(--brand-2)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:8px 12px;font-weight:600}
+.seg button.on{background:var(--brand);color:#fff}
+main{flex:1;position:relative;overflow:hidden}
+#treeView{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:24px 24px}
+#treeView:active{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#world svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.card{position:absolute;width:150px;height:78px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.12);display:flex;gap:8px;align-items:center;padding:8px;cursor:pointer}
+.card.dead{background:var(--dead)}
+.card.match{border-color:#e0a800;box-shadow:0 0 0 3px rgba(224,168,0,.45)}
+.card .nm{font-weight:700;font-size:13px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.card .yr{font-size:11px;color:var(--muted);margin-top:2px}
+.card .tx{min-width:0}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--brand-2);color:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.avatar.lg{width:96px;height:96px;font-size:30px}
+.zoom{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;z-index:5}
+.zoom button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);box-shadow:var(--shadow);font-size:20px;font-weight:700}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);padding:30px;pointer-events:none}
+#listView{position:absolute;inset:0;overflow:auto;padding:10px 12px 90px}
+.item{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;width:100%;text-align:left}
+.item .nm{font-weight:700}
+.item .sub{font-size:13px;color:var(--muted)}
+.count{color:var(--muted);font-size:13px;margin:2px 4px 8px}
+
+/* menu */
+#menu{position:absolute;right:12px;top:52px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;min-width:200px;z-index:40}
+#menu .who{font-size:12px;color:var(--muted);padding:6px 10px;word-break:break-all}
+#menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px;border-radius:8px}
+#menu button:hover{background:var(--brand-2)}
+
+/* modal */
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--panel);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));position:relative}
+@media(min-width:700px){ #overlay{align-items:center} .sheet{border-radius:18px} }
+.sheet h2{margin:0 0 10px;font-size:20px}
+.close{position:absolute;right:12px;top:10px;border:0;background:none;font-size:26px;line-height:1;color:var(--muted)}
+.hero{display:flex;gap:14px;align-items:center;margin-bottom:10px}
+.hero .big{font-size:22px;font-weight:800;line-height:1.2}
+.muted{color:var(--muted)}
+.bio{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:10px 12px;margin:10px 0}
+.rel h4{margin:12px 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--brand-2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:14px}
+.chip button{border:0;background:none;font-size:16px;line-height:1;padding:0;color:var(--muted)}
+button.chip.link{cursor:pointer}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+form label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+form input,form textarea,form select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+form textarea{min-height:90px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.picker select{margin-top:6px}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));background:#222;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:200;max-width:90vw;box-shadow:var(--shadow)}
+.adminrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);word-break:break-all}
+</style>
+</head>
+<body>
+
+<!-- Config missing -->
+<div id="setup" class="screen" hidden>
+  <div class="box">
+    <h1>Almost there</h1>
+    <p>Open <b>index.html</b> in a text editor and paste your Firebase settings at the top (Step 1 in SETUP.md), then upload it again.</p>
+  </div>
+</div>
+
+<!-- Login -->
+<div id="login" class="screen" hidden>
+  <div class="box">
+    <h1 id="loginTitle">Family Tree</h1>
+    <p>Private family tree. Sign in with an approved Google account.</p>
+    <button id="btnLogin" class="btn primary" style="width:100%">Sign in with Google</button>
+    <div id="loginErr" class="err"></div>
+  </div>
+</div>
+
+<!-- Not approved -->
+<div id="denied" class="screen" hidden>
+  <div class="box">
+    <h1>No access</h1>
+    <p><b id="deniedEmail"></b> is not on the approved list. Ask the family admin to add this Gmail address, then sign in again.</p>
+    <button id="btnDeniedOut" class="btn">Sign out</button>
+  </div>
+</div>
+
+<!-- App -->
+<div id="app" hidden>
+  <header>
+    <div class="row">
+      <div class="title"><span class="live" id="liveDot"></span><span id="appTitle">Family Tree</span></div>
+      <button class="btn primary small" id="btnAdd">＋ Add person</button>
+      <button class="btn small" id="btnMenu" aria-label="Menu">⋯</button>
+    </div>
+    <div class="row">
+      <div class="search">
+        <input id="search" type="search" placeholder="Search for a person…" autocomplete="off">
+        <div id="results" hidden></div>
+      </div>
+      <div class="seg" role="tablist">
+        <button id="tabTree" class="on">Tree</button>
+        <button id="tabList">List</button>
+      </div>
+    </div>
+    <div id="menu" hidden>
+      <div class="who" id="menuWho"></div>
+      <button id="menuAdmins">Manage approved people</button>
+      <button id="menuOut">Sign out</button>
+    </div>
+  </header>
+  <main>
+    <div id="treeView">
+      <div id="world"></div>
+    </div>
+    <div class="zoom" id="zoomBtns">
+      <button id="zIn" aria-label="Zoom in">＋</button>
+      <button id="zOut" aria-label="Zoom out">−</button>
+      <button id="zFit" aria-label="Fit to screen">⤢</button>
+    </div>
+    <div id="listView" hidden></div>
+    <div id="empty" hidden><div><div style="font-size:42px">🌳</div><b>No family members yet</b><br>Tap “＋ Add person” to begin.</div></div>
+  </main>
+</div>
+
+<div id="overlay" hidden><div class="sheet" id="sheet"></div></div>
+<div id="toast" hidden></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, onSnapshot, getDoc, getDocs, setDoc, deleteDoc, writeBatch,
+  arrayUnion, arrayRemove, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $ = s => document.querySelector(s);
+const show = (el, on = true) => { el.hidden = !on; };
+function h(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, '');
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  kids.flat().forEach(c => { if (c == null || c === false) return; e.append(c.nodeType ? c : document.createTextNode(c)); });
+  return e;
+}
+function toast(msg, ms = 3500) {
+  const t = $('#toast'); t.textContent = msg; show(t);
+  clearTimeout(toast._t); toast._t = setTimeout(() => show(t, false), ms);
+}
+const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+/* ---------- Firebase ---------- */
+const cfg = window.FIREBASE_CONFIG;
+document.title = window.APP_TITLE || 'Family Tree';
+$('#appTitle').textContent = window.APP_TITLE || 'Family Tree';
+$('#loginTitle').textContent = window.APP_TITLE || 'Family Tree';
+
+if (!cfg || String(cfg.apiKey).startsWith('PASTE')) {
+  show($('#setup'));
+  throw new Error('Firebase config not set');
+}
+const fbApp = initializeApp(cfg);
+const auth = getAuth(fbApp);
+const db = getFirestore(fbApp);
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: 'select_account' });
+
+let me = null;          // lowercase email
+let people = new Map(); // id -> person
+let unsub = null;
+let view = store.get('ft_view', 'tree');
+let query = '';
+let modalState = null;
+
+async function login() {
+  $('#loginErr').textContent = '';
+  try { await signInWithPopup(auth, provider); }
+  catch (e) {
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) { signInWithRedirect(auth, provider); }
+    else if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) {
+      $('#loginErr').textContent = e.code === 'auth/unauthorized-domain'
+        ? 'This website address is not authorised in Firebase yet (Authentication → Settings → Authorized domains). See SETUP.md.'
+        : (e.message || String(e));
+    }
+  }
+}
+$('#btnLogin').onclick = login;
+const logout = () => signOut(auth);
+$('#btnDeniedOut').onclick = logout;
+$('#menuOut').onclick = logout;
+
+onAuthStateChanged(auth, async user => {
+  if (unsub) { unsub(); unsub = null; }
+  people = new Map(); closeModal();
+  if (!user) { me = null; show($('#app'), false); show($('#denied'), false); show($('#login')); return; }
+  me = (user.email || '').toLowerCase();
+  show($('#login'), false);
+  try {
+    const snap = await getDoc(doc(db, 'admins', me));
+    if (!snap.exists()) { $('#deniedEmail').textContent = me; show($('#denied')); show($('#app'), false); return; }
+  } catch (e) {
+    $('#deniedEmail').textContent = me; show($('#denied')); console.error(e); return;
+  }
+  show($('#denied'), false); show($('#app'));
+  $('#menuWho').textContent = 'Signed in as ' + me;
+  startListening();
+});
+
+function startListening() {
+  let first = true;
+  unsub = onSnapshot(collection(db, 'people'), snap => {
+    $('#liveDot').classList.remove('off');
+    if (!first) {
+      const msgs = [];
+      snap.docChanges().forEach(ch => {
+        if (ch.doc.metadata.hasPendingWrites) return;
+        const d = ch.doc.data();
+        if (d.updatedBy === me && ch.type !== 'removed') return;
+        const who = (d.updatedBy || 'Someone').split('@')[0];
+        msgs.push(ch.type === 'removed' ? `${d.name} was removed` : `${d.name} was ${ch.type === 'added' ? 'added' : 'updated'} by ${who}`);
+      });
+      if (msgs.length) toast(msgs[0] + (msgs.length > 1 ? ` (+${msgs.length - 1} more)` : ''));
+    }
+    first = false;
+    people = new Map();
+    snap.forEach(d => people.set(d.id, { id: d.id, ...d.data() }));
+    render();
+    if (modalState?.kind === 'details') {
+      if (people.has(modalState.id)) openDetails(modalState.id, true); else { closeModal(); }
+    }
+  }, err => {
+    console.error(err);
+    $('#liveDot').classList.add('off');
+    if (err.code === 'permission-denied') { $('#deniedEmail').textContent = me; show($('#denied')); show($('#app'), false); }
+    else toast('Connection problem: ' + err.message);
+  });
+}
+
+/* ---------- helpers ---------- */
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+const byBirth = (a, b) => (a.birth || '9999').localeCompare(b.birth || '9999') || byName(a, b);
+const yr = s => s ? s.slice(0, 4) : '';
+function initials(n) { return (n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase(); }
+function fmtDate(s) {
+  if (!s) return '';
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+}
+function lifespan(p) {
+  const b = yr(p.birth), d = yr(p.death);
+  return b && d ? `${b} – ${d}` : b ? `b. ${b}` : d ? `d. ${d}` : '';
+}
+function ageOf(p) {
+  if (!p.birth) return '';
+  const b = new Date(p.birth + 'T00:00:00'), e = p.death ? new Date(p.death + 'T00:00:00') : new Date();
+  let a = e.getFullYear() - b.getFullYear();
+  const m = e.getMonth() - b.getMonth();
+  if (m < 0 || (m === 0 && e.getDate() < b.getDate())) a--;
+  return a >= 0 ? a : '';
+}
+function photoSrc(u) {
+  if (!u) return '';
+  u = u.trim();
+  const m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) || u.match(/drive\.google\.com\/(?:open|uc)\?[^#]*id=([\w-]+)/);
+  if (m) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w600`;
+  return /^https?:\/\//i.test(u) ? u : '';
+}
+function avatar(p, cls = '') {
+  const d = h('div', { class: 'avatar ' + cls });
+  const s = photoSrc(p.photo);
+  if (s) {
+    const img = h('img', { src: s, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
+    img.onerror = () => { img.remove(); d.textContent = initials(p.name); };
+    d.append(img);
+  } else d.textContent = initials(p.name);
+  return d;
+}
+const childrenOf = id => [...people.values()].filter(x => (x.parents || []).includes(id)).sort(byBirth).map(x => x.id);
+const parentsOfId = id => (people.get(id)?.parents || []).filter(i => people.has(i));
+const spousesOfId = id => {
+  const set = new Set((people.get(id)?.spouses || []).filter(i => people.has(i)));
+  people.forEach(q => { if ((q.spouses || []).includes(id)) set.add(q.id); });
+  return [...set];
+};
+function siblingsOf(id) {
+  const ps = parentsOfId(id), s = new Set();
+  people.forEach(q => { if (q.id !== id && (q.parents || []).some(x => ps.includes(x))) s.add(q.id); });
+  return [...s];
+}
+function relationSummary(p) {
+  const out = [];
+  const ps = parentsOfId(p.id).map(i => people.get(i).name);
+  if (ps.length) out.push('Child of ' + ps.join(' & '));
+  const ss = spousesOfId(p.id).map(i => people.get(i).name);
+  if (ss.length) out.push('Partner of ' + ss.join(' & '));
+  return out.join(' · ');
+}
+
+/* ---------- view switching + search ---------- */
+function setView(v) {
+  view = v; store.set('ft_view', v);
+  $('#tabTree').classList.toggle('on', v === 'tree');
+  $('#tabList').classList.toggle('on', v === 'list');
+  show($('#treeView'), v === 'tree'); show($('#zoomBtns'), v === 'tree'); show($('#listView'), v === 'list');
+  render();
+}
+$('#tabTree').onclick = () => setView('tree');
+$('#tabList').onclick = () => setView('list');
+
+const matches = () => {
+  const q = query.trim().toLowerCase();
+  return q ? [...people.values()].filter(p => p.name.toLowerCase().includes(q)).sort(byName) : [];
+};
+$('#search').addEventListener('input', e => {
+  query = e.target.value;
+  const box = $('#results');
+  if (view === 'tree' && query.trim()) {
+    const m = matches().slice(0, 8);
+    box.replaceChildren(...(m.length ? m.map(p => h('button', { onclick: () => { box.hidden = true; locate(p.id); openDetails(p.id); } },
+      avatar(p), h('div', {}, h('div', { class: 'nm', text: p.name }), h('div', { class: 'sub muted', text: lifespan(p) }))))
+      : [h('div', { class: 'muted', style: 'padding:10px', text: 'No matches' })]));
+    show(box);
+  } else show(box, false);
+  render();
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('.search')) show($('#results'), false);
+  if (!e.target.closest('#menu') && e.target !== $('#btnMenu')) show($('#menu'), false);
+});
+$('#btnMenu').onclick = () => { const m = $('#menu'); show(m, m.hidden); };
+$('#btnAdd').onclick = () => openForm(null);
+$('#menuAdmins').onclick = () => { show($('#menu'), false); openAdmins(); };
+
+/* ---------- rendering ---------- */
+let didFit = false;
+function render() {
+  show($('#empty'), people.size === 0);
+  if (view === 'tree') renderTree(); else renderList();
+}
+
+function renderList() {
+  const box = $('#listView');
+  const q = query.trim().toLowerCase();
+  const arr = [...people.values()].filter(p => !q || p.name.toLowerCase().includes(q)).sort(byName);
+  box.replaceChildren(
+    h('div', { class: 'count', text: `${arr.length} ${arr.length === 1 ? 'person' : 'people'}` }),
+    ...arr.map(p => h('button', { class: 'item', onclick: () => openDetails(p.id) },
+      avatar(p),
+      h('div', {}, h('div', { class: 'nm', text: p.name }),
+        h('div', { class: 'sub', text: [lifespan(p), p.death ? 'deceased' : ''].filter(Boolean).join(' · ') }),
+        h('div', { class: 'sub', text: relationSummary(p) })))));
+}
+
+/* tree layout: generations on rows, couples side by side, children centred below */
+const NW = 150, NH = 78, GX = 22, SX = 36, ROW = 150, PAD = 60;
+function layout() {
+  const P = people;
+  const adj = new Map(); P.forEach((_, id) => adj.set(id, new Set()));
+  P.forEach(p => (p.spouses || []).forEach(s => { if (P.has(s) && s !== p.id) { adj.get(p.id).add(s); adj.get(s).add(p.id); } }));
+  const parentsOf = p => (p.parents || []).filter(i => P.has(i) && i !== p.id);
+
+  const gen = new Map(); P.forEach((_, id) => gen.set(id, 0));
+  for (let it = 0; it < P.size + 5; it++) {
+    let changed = false;
+    P.forEach(p => {
+      let g = gen.get(p.id);
+      parentsOf(p).forEach(x => { g = Math.max(g, gen.get(x) + 1); });
+      adj.get(p.id).forEach(x => { g = Math.max(g, gen.get(x)); });
+      g = Math.min(g, P.size);
+      if (g !== gen.get(p.id)) { gen.set(p.id, g); changed = true; }
+    });
+    if (!changed) break;
+  }
+
+  const cid = new Map(), clusters = [], seen = new Set();
+  [...P.values()].sort(byBirth).forEach(p0 => {
+    if (seen.has(p0.id)) return;
+    const comp = [], stack = [p0.id]; seen.add(p0.id);
+    while (stack.length) { const x = stack.pop(); comp.push(x); adj.get(x).forEach(s => { if (!seen.has(s)) { seen.add(s); stack.push(s); } }); }
+    const start = comp.slice().sort((a, b) => adj.get(a).size - adj.get(b).size)[0];
+    const order = [], vis = new Set();
+    (function dfs(x) { vis.add(x); order.push(x); adj.get(x).forEach(s => { if (!vis.has(s)) dfs(s); }); })(start);
+    const c = { members: order, kids: [], parent: null, sub: 0 };
+    order.forEach(m => cid.set(m, c)); clusters.push(c);
+  });
+  clusters.forEach(c => {
+    outer: for (const m of c.members) for (const pid of parentsOf(P.get(m))) {
+      const pc = cid.get(pid); if (pc && pc !== c) { c.parent = pc; break outer; }
+    }
+  });
+  clusters.forEach(c => { const s = new Set([c]); let x = c.parent; while (x) { if (s.has(x)) { c.parent = null; break; } s.add(x); x = x.parent; } });
+  const first = c => P.get(c.members[0]);
+  clusters.forEach(c => { if (c.parent) c.parent.kids.push(c); });
+  const cmp = (a, b) => byBirth(first(a), first(b));
+  clusters.forEach(c => c.kids.sort(cmp));
+  const roots = clusters.filter(c => !c.parent).sort(cmp);
+
+  const cw = c => c.members.length * NW + (c.members.length - 1) * GX;
+  const size = c => { let s = 0; c.kids.forEach((k, i) => { s += size(k) + (i ? SX : 0); }); c.sub = Math.max(cw(c), s); return c.sub; };
+  const pos = new Map();
+  const place = (c, x0) => {
+    let mx = x0 + c.sub / 2 - cw(c) / 2;
+    c.members.forEach(m => { pos.set(m, { x: mx, y: PAD + gen.get(m) * ROW }); mx += NW + GX; });
+    const tw = c.kids.reduce((a, k, i) => a + k.sub + (i ? SX : 0), 0);
+    let kx = x0 + (c.sub - tw) / 2;
+    c.kids.forEach(k => { place(k, kx); kx += k.sub + SX; });
+  };
+  let cx = PAD;
+  roots.forEach(r => { size(r); place(r, cx); cx += r.sub + SX * 2; });
+
+  let W = PAD, H = PAD;
+  pos.forEach(p => { W = Math.max(W, p.x + NW + PAD); H = Math.max(H, p.y + NH + PAD); });
+
+  // edges
+  let d = '';
+  P.forEach(c => {
+    const ps = parentsOf(c).filter(x => pos.has(x));
+    if (!ps.length || !pos.has(c.id)) return;
+    const cp = pos.get(c.id), tx = cp.x + NW / 2, ty = cp.y;
+    let src;
+    if (ps.length === 2 && adj.get(ps[0]).has(ps[1]) && pos.get(ps[0]).y === pos.get(ps[1]).y) {
+      const a = pos.get(ps[0]), b = pos.get(ps[1]), l = a.x < b.x ? a : b;
+      src = [[l.x + NW + GX / 2, l.y + NH / 2]];
+    } else src = ps.map(x => [pos.get(x).x + NW / 2, pos.get(x).y + NH]);
+    src.forEach(([sx, sy]) => { const my = ty - (ROW - NH) / 2; d += `M${sx} ${sy}V${my}H${tx}V${ty}`; });
+  });
+  let sp = '';
+  adj.forEach((set, a) => set.forEach(b => {
+    if (a < b && pos.has(a) && pos.has(b)) {
+      const pa = pos.get(a), pb = pos.get(b), l = pa.x < pb.x ? pa : pb, r = pa.x < pb.x ? pb : pa;
+      sp += `M${l.x + NW} ${l.y + NH / 2}L${r.x} ${r.y + NH / 2}`;
+    }
+  }));
+  return { pos, W, H, d, sp };
+}
+
+const vp = $('#treeView'), world = $('#world');
+const T = { x: 0, y: 0, k: 1 };
+let worldSize = { W: 0, H: 0 };
+const applyT = () => { world.style.transform = `translate(${T.x}px,${T.y}px) scale(${T.k})`; };
+
+function renderTree() {
+  const { pos, W, H, d, sp } = layout();
+  const q = query.trim().toLowerCase();
+  worldSize = { W, H };
+  world.style.width = W + 'px'; world.style.height = H + 'px';
+  const svg = `<svg width="${W}" height="${H}"><path d="${d}" fill="none" stroke="var(--edge)" stroke-width="2" stroke-linejoin="round"/><path d="${sp}" fill="none" stroke="#d2691e" stroke-width="3" stroke-linecap="round"/></svg>`;
+  const cards = [...people.values()].filter(p => pos.has(p.id)).map(p => {
+    const ps = pos.get(p.id);
+    const el = h('div', { class: 'card' + (p.death ? ' dead' : '') + (q && p.name.toLowerCase().includes(q) ? ' match' : ''), 'data-id': p.id, style: `left:${ps.x}px;top:${ps.y}px` },
+      avatar(p), h('div', { class: 'tx' }, h('div', { class: 'nm', text: p.name }), h('div', { class: 'yr', text: lifespan(p) })));
+    return el;
+  });
+  world.innerHTML = svg; world.append(...cards);
+  if (!didFit && people.size) { fit(); didFit = true; }
+  if (!people.size) didFit = false;
+}
+
+function fit() {
+  const vw = vp.clientWidth, vh = vp.clientHeight, { W, H } = worldSize;
+  if (!W) return;
+  const k = Math.max(0.15, Math.min(1, vw / W, vh / H));
+  T.k = k; T.x = (vw - W * k) / 2; T.y = Math.max(0, (vh - H * k) / 2) ; applyT();
+}
+function zoomAt(cx, cy, f) {
+  const nk = Math.min(2.5, Math.max(0.15, T.k * f)), r = nk / T.k;
+  T.x = cx - (cx - T.x) * r; T.y = cy - (cy - T.y) * r; T.k = nk; applyT();
+}
+function locate(id) {
+  if (view !== 'tree') setView('tree');
+  const { pos } = layout(); const p = pos.get(id); if (!p) return;
+  T.k = Math.max(T.k, 0.9);
+  T.x = vp.clientWidth / 2 - (p.x + NW / 2) * T.k;
+  T.y = vp.clientHeight / 3 - (p.y + NH / 2) * T.k;
+  applyT();
+}
+$('#zIn').onclick = () => zoomAt(vp.clientWidth / 2, vp.clientHeight / 2, 1.3);
+$('#zOut').onclick = () => zoomAt(vp.clientWidth / 2, vp.clientHeight / 2, 1 / 1.3);
+$('#zFit').onclick = fit;
+window.addEventListener('resize', () => { if (view === 'tree' && people.size && !didFit) fit(); });
+
+// pan / pinch / tap
+const ptrs = new Map(); let moved = 0, downCard = null, lastPinch = null;
+vp.addEventListener('pointerdown', e => {
+  vp.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 1) { moved = 0; downCard = e.target.closest('.card'); lastPinch = null; }
+  else moved = 99;
+});
+vp.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  if (ptrs.size === 1) { moved += Math.abs(dx) + Math.abs(dy); T.x += dx; T.y += dy; applyT(); }
+  else if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    const dist = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const r = vp.getBoundingClientRect();
+    if (lastPinch) {
+      T.x += mx - lastPinch.mx; T.y += my - lastPinch.my;
+      zoomAt(mx - r.left, my - r.top, dist / lastPinch.dist);
+    }
+    lastPinch = { dist, mx, my };
+  }
+});
+const endPtr = e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId); lastPinch = null;
+  if (ptrs.size === 0 && e.type === 'pointerup' && moved < 8 && downCard) openDetails(downCard.dataset.id);
+  if (ptrs.size === 0) downCard = null;
+};
+vp.addEventListener('pointerup', endPtr);
+vp.addEventListener('pointercancel', endPtr);
+vp.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = vp.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)));
+}, { passive: false });
+
+/* ---------- modal ---------- */
+function openModal(...content) {
+  const sheet = $('#sheet');
+  sheet.replaceChildren(h('button', { class: 'close', 'aria-label': 'Close', onclick: closeModal, text: '×' }), ...content);
+  show($('#overlay')); sheet.scrollTop = 0;
+}
+function closeModal() { modalState = null; show($('#overlay'), false); }
+$('#overlay').addEventListener('pointerdown', e => { if (e.target === $('#overlay')) closeModal(); });
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+function relBlock(title, ids) {
+  if (!ids.length) return null;
+  return h('div', { class: 'rel' }, h('h4', { text: title }),
+    h('div', { class: 'chips' }, ids.map(i => h('button', { class: 'chip link', onclick: () => openDetails(i) }, people.get(i).name))));
+}
+
+function openDetails(id, keepScroll) {
+  const p = people.get(id); if (!p) return;
+  const sc = keepScroll ? $('#sheet').scrollTop : 0;
+  modalState = { kind: 'details', id };
+  const a = ageOf(p);
+  const spouses = spousesOfId(id), kids = childrenOf(id);
+  openModal(
+    h('div', { class: 'hero' }, avatar(p, 'lg'),
+      h('div', {}, h('div', { class: 'big', text: p.name }),
+        p.birth ? h('div', { class: 'muted', text: 'Born ' + fmtDate(p.birth) }) : null,
+        p.death ? h('div', { class: 'muted', text: 'Died ' + fmtDate(p.death) }) : null,
+        a !== '' ? h('div', { class: 'muted', text: p.death ? `Aged ${a}` : `Age ${a}` }) : null)),
+    p.bio ? h('div', { class: 'bio', text: p.bio }) : null,
+    relBlock('Parents', parentsOfId(id)),
+    relBlock('Spouse / partner', spouses),
+    relBlock('Children', kids),
+    relBlock('Siblings', siblingsOf(id)),
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn small', onclick: () => { closeModal(); locate(id); } }, '📍 Show in tree'),
+      h('button', { class: 'btn small', onclick: () => openForm(id) }, '✏️ Edit'),
+      h('button', { class: 'btn small', onclick: () => openForm(null, { parents: [id, ...(spouses.length === 1 ? spouses : [])] }) }, '＋ Child'),
+      h('button', { class: 'btn small', onclick: () => openForm(null, { spouses: [id] }) }, '＋ Spouse'),
+      h('button', { class: 'btn small', onclick: () => openForm(null, { children: [id] }) }, '＋ Parent'),
+      h('button', { class: 'btn small danger', onclick: () => removePerson(id) }, '🗑 Delete')),
+    p.updatedBy ? h('div', { class: 'hint', style: 'margin-top:12px', text: 'Last edited by ' + p.updatedBy }) : null
+  );
+  $('#sheet').scrollTop = sc;
+}
+
+/* ---------- add / edit form ---------- */
+function picker(title, { max = 99, initial = [], selfId = null }) {
+  let sel = [...initial];
+  const chips = h('div', { class: 'chips' }), select = h('select');
+  const draw = () => {
+    chips.replaceChildren(...sel.map(id => h('span', { class: 'chip' }, people.get(id)?.name || '(missing)',
+      h('button', { type: 'button', 'aria-label': 'Remove', onclick: () => { sel = sel.filter(x => x !== id); draw(); } }, '×'))));
+    select.replaceChildren(h('option', { value: '' }, sel.length >= max ? `Maximum ${max}` : '＋ Add…'),
+      ...[...people.values()].filter(q => q.id !== selfId && !sel.includes(q.id)).sort(byName)
+        .map(q => h('option', { value: q.id }, q.name + (q.birth ? ` (${yr(q.birth)})` : ''))));
+    select.disabled = sel.length >= max;
+  };
+  select.onchange = () => { if (select.value) sel.push(select.value); draw(); };
+  draw();
+  return { el: h('div', { class: 'picker' }, h('label', { text: title }), chips, select), get: () => sel };
+}
+
+function openForm(id, preset = {}) {
+  const p = id ? people.get(id) : null;
+  modalState = { kind: 'form', id };
+  const pk = {
+    parents: picker('Parents (up to 2)', { max: 2, selfId: id, initial: p ? parentsOfId(id) : (preset.parents || []) }),
+    spouses: picker('Spouse / partner', { selfId: id, initial: p ? spousesOfId(id) : (preset.spouses || []) }),
+    children: picker('Children', { selfId: id, initial: p ? childrenOf(id) : (preset.children || []) })
+  };
+  const f = {
+    name: h('input', { required: true, maxlength: 120, value: p?.name || '', placeholder: 'e.g. Aisha binti Rahman' }),
+    birth: h('input', { type: 'date', value: p?.birth || '' }),
+    death: h('input', { type: 'date', value: p?.death || '' }),
+    photo: h('input', { type: 'url', value: p?.photo || '', placeholder: 'https://… (direct image link)' }),
+    bio: h('textarea', { maxlength: 5000, placeholder: 'Stories, places, occupation, notes…' })
+  };
+  f.bio.value = p?.bio || '';
+  const err = h('div', { class: 'err' });
+  const saveBtn = h('button', { class: 'btn primary', type: 'submit' }, 'Save');
+  const form = h('form', {
+    onsubmit: async e => {
+      e.preventDefault(); err.textContent = '';
+      const name = f.name.value.trim();
+      if (!name) { err.textContent = 'Please enter a name.'; return; }
+      if (f.birth.value && f.death.value && f.death.value < f.birth.value) { err.textContent = 'Death date is before birth date.'; return; }
+      saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
+      try {
+        const newId = await savePerson(id, { name, birth: f.birth.value, death: f.death.value, photo: f.photo.value.trim(), bio: f.bio.value.trim() },
+          pk.parents.get(), pk.spouses.get(), pk.children.get());
+        toast('Saved'); openDetails(newId);
+      } catch (ex) { err.textContent = ex.message || String(ex); saveBtn.disabled = false; saveBtn.textContent = 'Save'; }
+    }
+  },
+    h('label', { text: 'Full name *' }), f.name,
+    h('div', { class: 'two' }, h('div', {}, h('label', { text: 'Birth date' }), f.birth), h('div', {}, h('label', { text: 'Death date (optional)' }), f.death)),
+    h('label', { text: 'Photo URL (optional)' }), f.photo,
+    h('div', { class: 'hint', text: 'Google Drive share links work if the file is shared as “Anyone with the link”.' }),
+    h('label', { text: 'Bio / notes' }), f.bio,
+    pk.parents.el, pk.spouses.el, pk.children.el,
+    err,
+    h('div', { class: 'actions' }, saveBtn, h('button', { type: 'button', class: 'btn', onclick: () => id ? openDetails(id) : closeModal() }, 'Cancel')));
+  openModal(h('h2', { text: p ? 'Edit person' : 'Add person' }), form);
+  if (!p) setTimeout(() => f.name.focus(), 50);
+}
+
+async function savePerson(id, fields, parents, spouses, children) {
+  const ref = id ? doc(db, 'people', id) : doc(collection(db, 'people'));
+  const pid = ref.id;
+  const uniq = a => [...new Set(a)].filter(x => x !== pid && people.has(x));
+  parents = uniq(parents); spouses = uniq(spouses); children = uniq(children);
+  if (parents.length > 2) throw new Error('A person can have at most 2 parents.');
+  const both = children.find(c => parents.includes(c));
+  if (both) throw new Error(`${people.get(both).name} can't be both a parent and a child.`);
+  const anc = new Set();
+  const walk = x => (people.get(x)?.parents || []).forEach(a => { if (!anc.has(a)) { anc.add(a); walk(a); } });
+  parents.forEach(x => { anc.add(x); walk(x); });
+  const loop = children.find(c => anc.has(c));
+  if (loop) throw new Error(`${people.get(loop).name} is an ancestor of ${fields.name}, so can't also be their child.`);
+
+  const oldSp = id ? spousesOfId(id) : [];
+  const oldCh = id ? childrenOf(id) : [];
+  const addCh = children.filter(c => !oldCh.includes(c));
+  const full = addCh.find(c => (people.get(c).parents || []).length >= 2);
+  if (full) throw new Error(`${people.get(full).name} already has 2 parents. Remove one first.`);
+
+  const stamp = { updatedAt: serverTimestamp(), updatedBy: me };
+  const batch = writeBatch(db);
+  batch.set(ref, { ...fields, parents, spouses, ...stamp, ...(id ? {} : { createdAt: serverTimestamp() }) }, { merge: true });
+  spouses.filter(s => !oldSp.includes(s)).forEach(s => batch.update(doc(db, 'people', s), { spouses: arrayUnion(pid), ...stamp }));
+  oldSp.filter(s => !spouses.includes(s)).forEach(s => batch.update(doc(db, 'people', s), { spouses: arrayRemove(pid), ...stamp }));
+  addCh.forEach(c => batch.update(doc(db, 'people', c), { parents: arrayUnion(pid), ...stamp }));
+  oldCh.filter(c => !children.includes(c)).forEach(c => batch.update(doc(db, 'people', c), { parents: arrayRemove(pid), ...stamp }));
+  await batch.commit();
+  return pid;
+}
+
+async function removePerson(id) {
+  const p = people.get(id); if (!p) return;
+  if (!confirm(`Delete ${p.name}? This removes them for everyone and unlinks them from relatives.`)) return;
+  try {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'people', id));
+    const stamp = { updatedAt: serverTimestamp(), updatedBy: me };
+    people.forEach(q => {
+      if ((q.parents || []).includes(id)) batch.update(doc(db, 'people', q.id), { parents: arrayRemove(id), ...stamp });
+      if ((q.spouses || []).includes(id)) batch.update(doc(db, 'people', q.id), { spouses: arrayRemove(id), ...stamp });
+    });
+    await batch.commit();
+    closeModal(); toast(`${p.name} deleted`);
+  } catch (e) { toast('Could not delete: ' + e.message); }
+}
+
+/* ---------- approved people (admin list) ---------- */
+async function openAdmins() {
+  modalState = { kind: 'admins' };
+  const list = h('div'), err = h('div', { class: 'err' });
+  const email = h('input', { type: 'email', placeholder: 'name@gmail.com', autocapitalize: 'none' });
+  async function load() {
+    list.replaceChildren(h('div', { class: 'muted', text: 'Loading…' }));
+    try {
+      const snap = await getDocs(collection(db, 'admins'));
+      const rows = []; snap.forEach(d => rows.push(d.id)); rows.sort();
+      list.replaceChildren(...rows.map(em => h('div', { class: 'adminrow' }, h('span', { text: em + (em === me ? ' (you)' : '') }),
+        em === me ? null : h('button', { class: 'btn small danger', onclick: async () => {
+          if (!confirm(`Remove access for ${em}?`)) return;
+          try { await deleteDoc(doc(db, 'admins', em)); load(); } catch (e) { err.textContent = e.message; }
+        } }, 'Remove'))));
+    } catch (e) { list.replaceChildren(); err.textContent = e.message; }
+  }
+  const add = async ev => {
+    ev.preventDefault(); err.textContent = '';
+    const em = email.value.trim().toLowerCase();
+    if (!/^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(em)) { err.textContent = 'Enter a valid email address.'; return; }
+    try { await setDoc(doc(db, 'admins', em), { addedBy: me, addedAt: serverTimestamp() }); email.value = ''; load(); }
+    catch (e) { err.textContent = e.message; }
+  };
+  openModal(h('h2', { text: 'Approved people' }),
+    h('p', { class: 'muted', text: 'Only these Google accounts can view or edit the family tree.' }),
+    h('form', { onsubmit: add }, h('label', { text: 'Add a Gmail address' }), email,
+      h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'submit' }, 'Add'))),
+    err, h('h4', { class: 'muted', text: 'CURRENT LIST' }), list);
+  load();
+}
+
+setView(view);
+</script>
+</body>
+</html>
