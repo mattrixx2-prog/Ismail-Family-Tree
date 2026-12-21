@@ -6,9 +6,6 @@
 <meta name="theme-color" content="#2f6f4f">
 <title>Family Tree</title>
 
-<!-- ============================================================
-     STEP 1 — PASTE YOUR FIREBASE SETTINGS HERE (see SETUP.md)
-     ============================================================ -->
 <script>
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyCkwjYnGHgdQAiosQmMl1cz0N7GWwaNUIQ",
@@ -18,9 +15,8 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "654440606733",
   appId: "1:654440606733:web:76a13d44bd3874b1717944"
 };
-window.APP_TITLE = "Family Tree";   // change if you like, e.g. "The Rahman Family"
+window.APP_TITLE = "Family Tree";
 </script>
-<!-- ============================================================ -->
 
 <style>
 :root{
@@ -33,36 +29,37 @@ window.APP_TITLE = "Family Tree";   // change if you like, e.g. "The Rahman Fami
     --brand:#58b184; --brand-2:#22322a; --danger:#e57a6e; --card:#1f2a25; --edge:#5d786a; --shadow:0 2px 12px rgba(0,0,0,.5); --dead:#252e29; }
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+html{font-size:16px}
+html.big{font-size:19.5px}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:1rem/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 [hidden]{display:none!important}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 .screen{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
 .box{background:var(--panel);border-radius:16px;box-shadow:var(--shadow);padding:28px;max-width:420px;width:100%}
-.box h1{margin:0 0 6px;font-size:26px}
+.box h1{margin:0 0 6px;font-size:1.6rem}
 .box p{color:var(--muted);margin:8px 0 18px}
-.btn{border:1px solid var(--line);background:var(--panel);padding:10px 14px;border-radius:10px;font-weight:600}
+.box input{width:100%;padding:12px;margin-bottom:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:1rem}
+.btn{border:1px solid var(--line);background:var(--panel);padding:.6rem .9rem;border-radius:10px;font-weight:600}
 .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
 .btn.danger{color:var(--danger);border-color:var(--danger)}
-.btn.small{padding:6px 10px;font-size:14px}
+.btn.small{padding:.4rem .65rem;font-size:.88rem}
 .btn:disabled{opacity:.6;cursor:default}
-.box input{width:100%;padding:12px;margin-bottom:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
-.err{color:var(--danger);font-size:14px;margin-top:10px;white-space:pre-wrap}
+.err{color:var(--danger);font-size:.9rem;margin-top:10px;white-space:pre-wrap}
 
-/* app shell */
 #app{height:100%;display:flex;flex-direction:column}
-header{background:var(--panel);border-bottom:1px solid var(--line);padding:8px 12px calc(8px);padding-top:max(8px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;z-index:20;position:relative}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;z-index:20;position:relative}
 .row{display:flex;gap:8px;align-items:center}
-.title{font-weight:800;font-size:18px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.title{font-weight:800;font-size:1.1rem;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .live{width:9px;height:9px;border-radius:50%;background:#2ecc71;display:inline-block;margin-right:6px}
 .live.off{background:#c0392b}
 .search{position:relative;flex:1;min-width:0}
-.search input{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.search input{width:100%;padding:.55rem .75rem;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
 #results{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);max-height:50vh;overflow:auto;z-index:30}
 #results button{display:flex;width:100%;gap:10px;align-items:center;border:0;background:none;padding:8px 10px;text-align:left}
 #results button:hover{background:var(--brand-2)}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{border:0;background:var(--panel);padding:8px 12px;font-weight:600}
+.seg button{border:0;background:var(--panel);padding:.5rem .75rem;font-weight:600}
 .seg button.on{background:var(--brand);color:#fff}
 main{flex:1;position:relative;overflow:hidden}
 #treeView{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:24px 24px}
@@ -72,136 +69,171 @@ main{flex:1;position:relative;overflow:hidden}
 .card{position:absolute;width:150px;height:78px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.12);display:flex;gap:8px;align-items:center;padding:8px;cursor:pointer}
 .card.dead{background:var(--dead)}
 .card.match{border-color:#e0a800;box-shadow:0 0 0 3px rgba(224,168,0,.45)}
+.card.focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-2)}
 .card .nm{font-weight:700;font-size:13px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .card .yr{font-size:11px;color:var(--muted);margin-top:2px}
 .card .tx{min-width:0}
+.tog{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);min-width:30px;height:22px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:12px;font-weight:700;line-height:1;color:var(--text)}
 .avatar{width:44px;height:44px;border-radius:50%;background:var(--brand-2);color:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;overflow:hidden}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.avatar.lg{width:96px;height:96px;font-size:30px}
+.avatar.lg{width:96px;height:96px;font-size:1.9rem}
+.avatar.zoomable{cursor:zoom-in}
+.avatar.zoomable img{pointer-events:auto}
 .zoom{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;z-index:5}
 .zoom button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);box-shadow:var(--shadow);font-size:20px;font-weight:700}
+#banner{position:absolute;left:50%;transform:translateX(-50%);top:10px;z-index:6;background:var(--panel);border:1px solid var(--brand);border-radius:999px;padding:.35rem .5rem .35rem .9rem;box-shadow:var(--shadow);display:flex;gap:10px;align-items:center;font-size:.9rem;max-width:94%}
 #empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);padding:30px;pointer-events:none}
 #listView{position:absolute;inset:0;overflow:auto;padding:10px 12px 90px}
 .item{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;width:100%;text-align:left}
 .item .nm{font-weight:700}
-.item .sub{font-size:13px;color:var(--muted)}
-.count{color:var(--muted);font-size:13px;margin:2px 4px 8px}
+.item .sub{font-size:.85rem;color:var(--muted)}
+.count{color:var(--muted);font-size:.85rem;margin:2px 4px 8px}
 
-/* menu */
-#menu{position:absolute;right:12px;top:52px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;min-width:200px;z-index:40}
-#menu .who{font-size:12px;color:var(--muted);padding:6px 10px;word-break:break-all}
-#menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px;border-radius:8px}
+#menu{position:absolute;right:12px;top:52px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;min-width:230px;max-height:calc(100vh - 80px);overflow:auto;z-index:40}
+#menu .who{font-size:.75rem;color:var(--muted);padding:6px 10px;word-break:break-all}
+#menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:.6rem .65rem;border-radius:8px}
 #menu button:hover{background:var(--brand-2)}
+#menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 
-/* modal */
 #overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--panel);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));position:relative}
 @media(min-width:700px){ #overlay{align-items:center} .sheet{border-radius:18px} }
-.sheet h2{margin:0 0 10px;font-size:20px}
-.close{position:absolute;right:12px;top:10px;border:0;background:none;font-size:26px;line-height:1;color:var(--muted)}
+.sheet h2{margin:0 0 10px;font-size:1.25rem;padding-right:30px}
+.close{position:absolute;right:12px;top:10px;border:0;background:none;font-size:1.6rem;line-height:1;color:var(--muted)}
 .hero{display:flex;gap:14px;align-items:center;margin-bottom:10px}
-.hero .big{font-size:22px;font-weight:800;line-height:1.2}
+.hero .big{font-size:1.4rem;font-weight:800;line-height:1.2}
 .muted{color:var(--muted)}
 .bio{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:10px 12px;margin:10px 0}
-.rel h4{margin:12px 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.facts{margin:6px 0;color:var(--muted);font-size:.92rem}
+.rel h4{margin:12px 0 6px;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:inline-flex;align-items:center;gap:6px;background:var(--brand-2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:14px}
-.chip button{border:0;background:none;font-size:16px;line-height:1;padding:0;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--brand-2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:.9rem}
+.chip button{border:0;background:none;font-size:1rem;line-height:1;padding:0;color:var(--muted)}
 button.chip.link{cursor:pointer}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-form label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
-form input,form textarea,form select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+form label{display:block;font-weight:600;font-size:.9rem;margin:12px 0 4px}
+form input,form textarea,form select,.sheet select{width:100%;padding:.6rem;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
 form textarea{min-height:90px;resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .picker select{margin-top:6px}
-.hint{font-size:12px;color:var(--muted);margin-top:4px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));background:#222;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:200;max-width:90vw;box-shadow:var(--shadow)}
-.adminrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);word-break:break-all}
+.hint{font-size:.78rem;color:var(--muted);margin-top:4px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));background:#222;color:#fff;padding:10px 16px;border-radius:999px;font-size:.9rem;z-index:200;max-width:90vw;box-shadow:var(--shadow)}
+.adminrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);word-break:break-word}
+.bday{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.bday .when{font-weight:700;white-space:nowrap}
+.bday.today{background:var(--brand-2);border-radius:10px;padding:9px 10px}
+.answer{background:var(--brand-2);border-radius:12px;padding:12px 14px;margin-top:14px;font-weight:600}
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:300;display:flex;align-items:center;justify-content:center;cursor:zoom-out;padding:16px}
+#lightbox img{max-width:100%;max-height:100%;border-radius:12px}
+.printonly{display:none}
+
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  :root{--bg:#fff;--panel:#fff;--text:#111;--muted:#555;--line:#bbb;--brand:#2f6f4f;--brand-2:#e6f2ea;--card:#fff;--edge:#667;--dead:#eee}
+  html,body{height:auto;background:#fff}
+  header,.zoom,#overlay,#toast,#banner,#empty,#listView,.tog,#lightbox{display:none!important}
+  #app{display:block;height:auto}
+  main{position:static;overflow:visible}
+  #treeView{position:relative;inset:auto;overflow:hidden;background:none;width:100%}
+  .printonly{display:block;font-weight:800;font-size:16pt;margin:0 0 4mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
 
-<!-- Config missing -->
 <div id="setup" class="screen" hidden>
   <div class="box">
     <h1>Almost there</h1>
-    <p>Open <b>index.html</b> in a text editor and paste your Firebase settings at the top (Step 1 in SETUP.md), then upload it again.</p>
+    <p>Open <b>index.html</b> in a text editor and paste your Firebase settings at the top, then upload it again.</p>
   </div>
 </div>
 
-<!-- Login -->
 <div id="login" class="screen" hidden>
   <div class="box">
     <h1 id="loginTitle">Family Tree</h1>
-    <p>Private family tree. Sign in with your Google account first, then you'll be asked for the family password.</p>
-    <button id="btnLogin" class="btn primary" style="width:100%" type="button">Sign in with Google</button>
+    <p data-t="Private family tree. Sign in with your Google account first, then you'll be asked for the family password.">Private family tree. Sign in with your Google account first, then you'll be asked for the family password.</p>
+    <button id="btnLogin" class="btn primary" style="width:100%" type="button" data-t="Sign in with Google">Sign in with Google</button>
     <div id="loginErr" class="err"></div>
+    <p style="margin:16px 0 0"><button id="loginLang" class="btn small" type="button"></button></p>
   </div>
 </div>
 
-<!-- Family password gate -->
 <div id="gate" class="screen" hidden>
   <div class="box">
-    <h1>Family password</h1>
-    <p>Signed in as <b id="gateEmail"></b>.<br>Enter the family password to continue.</p>
+    <h1 data-t="Family password">Family password</h1>
+    <p><span data-t="Signed in as">Signed in as</span> <b id="gateEmail"></b>.<br><span data-t="Enter the family password to continue.">Enter the family password to continue.</span></p>
     <form id="gateForm">
-      <input id="gnm" type="text" placeholder="Your name (shown when you edit)" maxlength="40" autocomplete="name" required>
-      <input id="gpw" type="password" placeholder="Family password" required autocomplete="off">
-      <button class="btn primary" style="width:100%" type="submit">Enter</button>
+      <input id="gnm" type="text" data-tp="Your name (shown when you edit)" placeholder="Your name (shown when you edit)" maxlength="40" autocomplete="name" required>
+      <input id="gpw" type="password" data-tp="Family password" placeholder="Family password" required autocomplete="off">
+      <button class="btn primary" style="width:100%" type="submit" data-t="Enter">Enter</button>
     </form>
     <div id="gateErr" class="err"></div>
-    <p style="margin:14px 0 0"><button id="gateOut" class="btn small" type="button">Use a different Google account</button></p>
+    <p style="margin:14px 0 0"><button id="gateOut" class="btn small" type="button" data-t="Use a different Google account">Use a different Google account</button></p>
   </div>
 </div>
 
-<!-- Not approved -->
 <div id="denied" class="screen" hidden>
   <div class="box">
-    <h1>No access</h1>
-    <p>There was a problem checking access for <b id="deniedEmail"></b>. Please sign out and try again.</p>
-    <button id="btnDeniedOut" class="btn">Sign out</button>
+    <h1 data-t="No access">No access</h1>
+    <p><span data-t="There was a problem checking access for">There was a problem checking access for</span> <b id="deniedEmail"></b>.</p>
+    <button id="btnDeniedOut" class="btn" data-t="Sign out">Sign out</button>
   </div>
 </div>
 
-<!-- App -->
 <div id="app" hidden>
   <header>
     <div class="row">
       <div class="title"><span class="live" id="liveDot"></span><span id="appTitle">Family Tree</span></div>
-      <button class="btn primary small" id="btnAdd">＋ Add person</button>
+      <button class="btn primary small" id="btnAdd" data-t="＋ Add person">＋ Add person</button>
       <button class="btn small" id="btnMenu" aria-label="Menu">⋯</button>
     </div>
     <div class="row">
       <div class="search">
-        <input id="search" type="search" placeholder="Search for a person…" autocomplete="off">
+        <input id="search" type="search" data-tp="Search for a person…" placeholder="Search for a person…" autocomplete="off">
         <div id="results" hidden></div>
       </div>
       <div class="seg" role="tablist">
-        <button id="tabTree" class="on">Tree</button>
-        <button id="tabList">List</button>
+        <button id="tabTree" class="on" data-t="Tree">Tree</button>
+        <button id="tabList" data-t="List">List</button>
       </div>
     </div>
     <div id="menu" hidden>
       <div class="who" id="menuWho"></div>
-      <button id="menuAdmins">Who has access</button>
-      <button id="menuOut">Sign out</button>
+      <button id="mBirthdays" data-t="🎂 Birthdays & ages">🎂 Birthdays & ages</button>
+      <button id="mRelated" data-t="🔗 How are we related?">🔗 How are we related?</button>
+      <hr>
+      <button id="mBackup" data-t="⬇ Download backup">⬇ Download backup</button>
+      <button id="mCsv" data-t="⬇ Download list (Excel/CSV)">⬇ Download list (Excel/CSV)</button>
+      <button id="mPrint" data-t="🖨 Print / save tree as PDF">🖨 Print / save tree as PDF</button>
+      <button id="mDeleted" data-t="🗑 Recently deleted">🗑 Recently deleted</button>
+      <button id="mRestore" data-t="⬆ Restore from backup">⬆ Restore from backup</button>
+      <button id="menuAdmins" data-t="Who has access">Who has access</button>
+      <hr>
+      <button id="mBig"></button>
+      <button id="mLang"></button>
+      <button id="menuOut" data-t="Sign out">Sign out</button>
     </div>
   </header>
   <main>
+    <div class="printonly" id="printTitle"></div>
     <div id="treeView">
       <div id="world"></div>
     </div>
+    <div id="banner" hidden><span id="bannerText"></span><button class="btn small primary" id="bannerBtn"></button></div>
     <div class="zoom" id="zoomBtns">
       <button id="zIn" aria-label="Zoom in">＋</button>
       <button id="zOut" aria-label="Zoom out">−</button>
       <button id="zFit" aria-label="Fit to screen">⤢</button>
     </div>
     <div id="listView" hidden></div>
-    <div id="empty" hidden><div><div style="font-size:42px">🌳</div><b>No family members yet</b><br>Tap “＋ Add person” to begin.</div></div>
+    <div id="empty" hidden><div><div style="font-size:42px">🌳</div><b data-t="No family members yet">No family members yet</b><br><span data-t="Tap “＋ Add person” to begin.">Tap “＋ Add person” to begin.</span></div></div>
   </main>
 </div>
 
+<input id="restoreFile" type="file" accept="application/json,.json" hidden>
 <div id="overlay" hidden><div class="sheet" id="sheet"></div></div>
+<div id="lightbox" hidden></div>
 <div id="toast" hidden></div>
 
 <script type="module">
@@ -225,37 +257,218 @@ function h(tag, props = {}, ...kids) {
   kids.flat().forEach(c => { if (c == null || c === false) return; e.append(c.nodeType ? c : document.createTextNode(c)); });
   return e;
 }
-function toast(msg, ms = 3500) {
-  const t = $('#toast'); t.textContent = msg; show(t);
-  clearTimeout(toast._t); toast._t = setTimeout(() => show(t, false), ms);
-}
 const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+/* ---------- language (English / Bahasa Melayu) and text size ---------- */
+const lang = store.get('ft_lang', 'en') === 'ms' ? 'ms' : 'en';
+const bigText = store.get('ft_big', '0') === '1';
+const MS = {
+  "Private family tree. Sign in with your Google account first, then you'll be asked for the family password.": "Salasilah keluarga persendirian. Log masuk dengan akaun Google anda dahulu, kemudian anda akan diminta kata laluan keluarga.",
+  "Sign in with Google": "Log masuk dengan Google",
+  "Family password": "Kata laluan keluarga",
+  "Signed in as": "Log masuk sebagai",
+  "Enter the family password to continue.": "Masukkan kata laluan keluarga untuk meneruskan.",
+  "Your name (shown when you edit)": "Nama anda (dipaparkan apabila anda mengubah)",
+  "Enter": "Masuk",
+  "Use a different Google account": "Guna akaun Google lain",
+  "No access": "Tiada akses",
+  "There was a problem checking access for": "Terdapat masalah menyemak akses untuk",
+  "Sign out": "Log keluar",
+  "＋ Add person": "＋ Tambah orang",
+  "Search for a person…": "Cari seseorang…",
+  "Tree": "Pokok",
+  "List": "Senarai",
+  "🎂 Birthdays & ages": "🎂 Hari lahir & umur",
+  "🔗 How are we related?": "🔗 Apakah hubungan kita?",
+  "⬇ Download backup": "⬇ Muat turun sandaran",
+  "⬇ Download list (Excel/CSV)": "⬇ Muat turun senarai (Excel/CSV)",
+  "🖨 Print / save tree as PDF": "🖨 Cetak / simpan pokok sebagai PDF",
+  "🗑 Recently deleted": "🗑 Baru dipadam",
+  "⬆ Restore from backup": "⬆ Pulihkan daripada sandaran",
+  "Who has access": "Siapa yang boleh akses",
+  "No family members yet": "Belum ada ahli keluarga",
+  "Tap “＋ Add person” to begin.": "Ketik “＋ Tambah orang” untuk bermula.",
+  "Larger text: off": "Teks besar: mati",
+  "Larger text: on": "Teks besar: hidup",
+  "English": "English",
+  "Bahasa Melayu": "Bahasa Melayu",
+  "Password sign-in problem": "Masalah log masuk",
+  "Wrong password. Please try again.": "Kata laluan salah. Sila cuba lagi.",
+  "The family password has changed. Please enter the new one.": "Kata laluan keluarga telah ditukar. Sila masukkan yang baru.",
+  "app version": "versi aplikasi",
+  "Someone": "Seseorang",
+  "{0} was added by {1}": "{0} telah ditambah oleh {1}",
+  "{0} was updated by {1}": "{0} telah dikemas kini oleh {1}",
+  "{0} was deleted by {1}": "{0} telah dipadam oleh {1}",
+  "{0} was removed permanently": "{0} telah dipadam selama-lamanya",
+  "Connection problem: ": "Masalah sambungan: ",
+  "person": "orang",
+  "people": "orang",
+  "deceased": "telah meninggal",
+  "Child of {0}": "Anak kepada {0}",
+  "Partner of {0}": "Pasangan kepada {0}",
+  "Born {0}": "Lahir {0}",
+  "Died {0}": "Meninggal {0}",
+  "Aged {0}": "Umur {0}",
+  "Age {0}": "Umur {0}",
+  "Born in {0}": "Dilahirkan di {0}",
+  "Lives in {0}": "Tinggal di {0}",
+  "Works as {0}": "Bekerja sebagai {0}",
+  "Parents": "Ibu bapa",
+  "Spouse / partner": "Suami / isteri / pasangan",
+  "Children": "Anak-anak",
+  "Siblings": "Adik-beradik",
+  "📍 Show in tree": "📍 Tunjuk dalam pokok",
+  "👪 Only this family": "👪 Keluarga ini sahaja",
+  "🔗 Related to…": "🔗 Hubungan dengan…",
+  "✏️ Edit": "✏️ Ubah",
+  "＋ Child": "＋ Anak",
+  "＋ Spouse": "＋ Pasangan",
+  "＋ Parent": "＋ Ibu/Bapa",
+  "🗑 Delete": "🗑 Padam",
+  "Last edited by {0}": "Kali terakhir diubah oleh {0}",
+  "Showing the family of {0}": "Memaparkan keluarga {0}",
+  "Show everyone": "Tunjuk semua",
+  "Edit person": "Ubah maklumat",
+  "Add person": "Tambah orang",
+  "Full name *": "Nama penuh *",
+  "Nickname (optional)": "Nama panggilan (pilihan)",
+  "Birth date": "Tarikh lahir",
+  "Death date (optional)": "Tarikh meninggal (pilihan)",
+  "Place of birth (optional)": "Tempat lahir (pilihan)",
+  "Lives in (optional)": "Tempat tinggal (pilihan)",
+  "Occupation (optional)": "Pekerjaan (pilihan)",
+  "Photo (optional)": "Gambar (pilihan)",
+  "Choose a photo from your phone or computer. It is shrunk automatically and shown to everyone.": "Pilih gambar daripada telefon atau komputer. Saiznya dikecilkan secara automatik dan dipaparkan kepada semua orang.",
+  "Remove photo": "Buang gambar",
+  "Bio / notes": "Biodata / catatan",
+  "Stories, places, occupation, notes…": "Cerita, tempat, pekerjaan, catatan…",
+  "Parents (up to 2)": "Ibu bapa (maksimum 2)",
+  "Children ": "Anak-anak ",
+  "＋ Add…": "＋ Tambah…",
+  "Maximum {0}": "Maksimum {0}",
+  "(missing)": "(tiada)",
+  "Save": "Simpan",
+  "Saving…": "Menyimpan…",
+  "Cancel": "Batal",
+  "Saved": "Disimpan",
+  "Please enter a name.": "Sila masukkan nama.",
+  "Death date is before birth date.": "Tarikh meninggal sebelum tarikh lahir.",
+  "Could not read that photo. Please try a different one.": "Gambar tidak dapat dibaca. Sila cuba gambar lain.",
+  "Close without saving? What you typed will be lost.": "Tutup tanpa menyimpan? Apa yang anda taip akan hilang.",
+  "A person can have at most 2 parents.": "Seseorang hanya boleh ada maksimum 2 ibu bapa.",
+  "{0} can't be both a parent and a child.": "{0} tidak boleh menjadi ibu bapa dan anak pada masa yang sama.",
+  "{0} is an ancestor of {1}, so can't also be their child.": "{0} ialah nenek moyang {1}, jadi tidak boleh menjadi anaknya juga.",
+  "{0} already has 2 parents. Remove one first.": "{0} sudah mempunyai 2 ibu bapa. Buang seorang dahulu.",
+  "Move {0} to Recently deleted? Everyone will stop seeing them, but you can restore them later.": "Pindahkan {0} ke Baru dipadam? Semua orang tidak akan melihatnya, tetapi anda boleh memulihkannya kemudian.",
+  "{0} moved to Recently deleted": "{0} dipindahkan ke Baru dipadam",
+  "Could not delete: ": "Tidak dapat memadam: ",
+  "Recently deleted": "Baru dipadam",
+  "Nothing has been deleted.": "Tiada apa yang dipadam.",
+  "Restore": "Pulihkan",
+  "Delete forever": "Padam selama-lamanya",
+  "Deleted by {0}": "Dipadam oleh {0}",
+  "{0} restored": "{0} dipulihkan",
+  "Permanently delete {0}? This cannot be undone.": "Padam {0} selama-lamanya? Ini tidak boleh dibatalkan.",
+  "Only the owner can delete permanently.": "Hanya pemilik boleh memadam selama-lamanya.",
+  "Birthdays & ages": "Hari lahir & umur",
+  "Coming up in the next 90 days": "Akan datang dalam 90 hari",
+  "No birthdays in the next 90 days.": "Tiada hari lahir dalam 90 hari akan datang.",
+  "Today 🎂": "Hari ini 🎂",
+  "Tomorrow": "Esok",
+  "In {0} days": "Dalam {0} hari",
+  "turns {0}": "genap {0} tahun",
+  "How are we related?": "Apakah hubungan kita?",
+  "Pick two people to see how they are related.": "Pilih dua orang untuk melihat hubungan mereka.",
+  "Person 1": "Orang pertama",
+  "Person 2": "Orang kedua",
+  "— choose —": "— pilih —",
+  "{0} is {1}'s {2}.": "{0} ialah {2} kepada {1}.",
+  "{0} is married to {1}, who is {2}'s {3}.": "{0} berkahwin dengan {1}, iaitu {3} kepada {2}.",
+  "{0} is married to {1}, and {2} is {1}'s {3}.": "{0} berkahwin dengan {1}, dan {2} ialah {3} kepada {1}.",
+  "No family connection found yet. Check that parents and spouses are linked.": "Tiada hubungan keluarga ditemui lagi. Semak sama ada ibu bapa dan pasangan telah dipautkan.",
+  "same person": "orang yang sama",
+  "spouse / partner": "suami atau isteri",
+  "parent": "ibu atau bapa",
+  "grandparent": "datuk atau nenek",
+  "great-grandparent": "moyang",
+  "child": "anak",
+  "grandchild": "cucu",
+  "great-grandchild": "cicit",
+  "sibling": "adik-beradik",
+  "half-sibling": "adik-beradik seibu atau sebapa",
+  "nephew / niece": "anak saudara",
+  "grand-nephew / grand-niece": "cucu saudara",
+  "uncle / aunt": "bapa saudara atau ibu saudara",
+  "great-uncle / great-aunt": "datuk saudara atau nenek saudara",
+  "cousin": "sepupu",
+  "{0} generations up": "{0} generasi ke atas",
+  "{0} generations down": "{0} generasi ke bawah",
+  "{0} generation(s) apart": "beza {0} generasi",
+  "Download backup": "Muat turun sandaran",
+  "Restore from backup": "Pulihkan daripada sandaran",
+  "Restore {0} people from this backup? People with the same ID are overwritten.": "Pulihkan {0} orang daripada sandaran ini? Orang dengan ID yang sama akan ditimpa.",
+  "Restored {0} people": "{0} orang dipulihkan",
+  "That is not a Family Tree backup file.": "Itu bukan fail sandaran Salasilah Keluarga.",
+  "Only the owner can restore a backup.": "Hanya pemilik boleh memulihkan sandaran.",
+  "Family Tree": "Salasilah Keluarga",
+  "Printed {0}": "Dicetak {0}",
+  "Loading…": "Memuatkan…",
+  "Nobody has joined yet.": "Belum ada yang menyertai.",
+  "(no name)": "(tiada nama)",
+  "Remove": "Buang",
+  "Remove owner {0}?": "Buang pemilik {0}?",
+  "Remove {0}? They will need the password again to rejoin.": "Buang {0}? Mereka perlu kata laluan sekali lagi untuk menyertai semula.",
+  "Enter a valid email address.": "Masukkan alamat e-mel yang sah.",
+  "FAMILY MEMBERS WHO ENTERED THE PASSWORD": "AHLI KELUARGA YANG MEMASUKKAN KATA LALUAN",
+  "OWNERS (SKIP THE PASSWORD, CAN MANAGE ACCESS)": "PEMILIK (TIDAK PERLU KATA LALUAN, BOLEH URUS AKSES)",
+  "Add another owner (Google email)": "Tambah pemilik lain (e-mel Google)",
+  "Add owner": "Tambah pemilik",
+  "(you)": "(anda)",
+  "No matches": "Tiada padanan",
+  "Show less": "Tunjuk kurang"
+};
+const t = (s, ...a) => { let r = (lang === 'ms' && MS[s]) || s; a.forEach((v, i) => { r = r.split('{' + i + '}').join(v); }); return r; };
+document.documentElement.lang = lang;
+if (bigText) document.documentElement.classList.add('big');
+document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+document.querySelectorAll('[data-tp]').forEach(el => { el.placeholder = t(el.dataset.tp); });
+function toggleLang() { store.set('ft_lang', lang === 'ms' ? 'en' : 'ms'); location.reload(); }
+function toggleBig() { store.set('ft_big', bigText ? '0' : '1'); location.reload(); }
+const langLabel = lang === 'ms' ? 'English' : 'Bahasa Melayu';
+$('#mLang').textContent = '🌐 ' + langLabel; $('#mLang').onclick = toggleLang;
+$('#loginLang').textContent = '🌐 ' + langLabel; $('#loginLang').onclick = toggleLang;
+$('#mBig').textContent = 'Aa ' + t(bigText ? 'Larger text: on' : 'Larger text: off'); $('#mBig').onclick = toggleBig;
+
+function toast(msg, ms = 3500) {
+  const el = $('#toast'); el.textContent = msg; show(el);
+  clearTimeout(toast._t); toast._t = setTimeout(() => show(el, false), ms);
+}
 
 /* ---------- Firebase ---------- */
 const cfg = window.FIREBASE_CONFIG;
 document.title = window.APP_TITLE || 'Family Tree';
 $('#appTitle').textContent = window.APP_TITLE || 'Family Tree';
 $('#loginTitle').textContent = window.APP_TITLE || 'Family Tree';
-
-if (!cfg || String(cfg.apiKey).startsWith('PASTE')) {
-  show($('#setup'));
-  throw new Error('Firebase config not set');
-}
+if (!cfg || String(cfg.apiKey).startsWith('PASTE')) { show($('#setup')); throw new Error('Firebase config not set'); }
 const fbApp = initializeApp(cfg);
 const auth = getAuth(fbApp);
 const db = getFirestore(fbApp);
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: 'select_account' });
 
-let me = null;          // lowercase email
-let people = new Map(); // id -> person
+let me = null;
+let isOwner = false;
+let all = new Map();      // every person, including deleted ones
+let people = new Map();   // only people who are not deleted
 let unsub = null;
 let view = store.get('ft_view', 'tree');
 let query = '';
 let modalState = null;
-
+let focusId = null;
+const collapsed = new Set();
 const editor = () => (store.get('ft_name', '').trim() || me);
-let isOwner = false;
+
 async function login() {
   $('#loginErr').textContent = '';
   try { await signInWithPopup(auth, provider); }
@@ -263,7 +476,7 @@ async function login() {
     if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) { signInWithRedirect(auth, provider); }
     else if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) {
       $('#loginErr').textContent = e.code === 'auth/unauthorized-domain'
-        ? 'This website address is not authorised in Firebase yet (Authentication → Settings → Authorized domains). See SETUP.md.'
+        ? 'This website address is not authorised in Firebase yet (Authentication → Settings → Authorized domains).'
         : (e.message || String(e));
     }
   }
@@ -272,18 +485,18 @@ $('#btnLogin').onclick = login;
 const logout = () => signOut(auth);
 $('#btnDeniedOut').onclick = logout;
 $('#menuOut').onclick = logout;
+$('#gateOut').onclick = logout;
 
 function enterApp() {
   show($('#gate'), false); show($('#denied'), false); show($('#app'));
-  $('#menuWho').textContent = 'Signed in as ' + me + ' · app version 7';
-  show($('#menuAdmins'), isOwner);
+  $('#menuWho').textContent = `${t('Signed in as')} ${me} · ${t('app version')} 8`;
+  show($('#menuAdmins'), isOwner); show($('#mRestore'), isOwner);
   startListening();
 }
 function showGate(msg) {
   show($('#app'), false); show($('#login'), false); show($('#gate'));
   $('#gateEmail').textContent = me; $('#gnm').value = store.get('ft_name', ''); $('#gateErr').textContent = msg || '';
 }
-$('#gateOut').onclick = logout;
 $('#gateForm').onsubmit = async e => {
   e.preventDefault(); $('#gateErr').textContent = '';
   const name = $('#gnm').value.trim(); store.set('ft_name', name);
@@ -291,13 +504,13 @@ $('#gateForm').onsubmit = async e => {
     await setDoc(doc(db, 'members', auth.currentUser.uid), { code: $('#gpw').value, email: me, name, joinedAt: serverTimestamp() });
     $('#gpw').value = ''; enterApp();
   } catch (ex) {
-    $('#gateErr').textContent = ex.code === 'permission-denied' ? 'Wrong password. Please try again.' : (ex.message || String(ex));
+    $('#gateErr').textContent = ex.code === 'permission-denied' ? t('Wrong password. Please try again.') : (ex.message || String(ex));
   }
 };
 
 onAuthStateChanged(auth, async user => {
   if (unsub) { unsub(); unsub = null; }
-  people = new Map(); closeModal(); isOwner = false;
+  all = new Map(); people = new Map(); closeModal(); isOwner = false;
   if (!user) { me = null; show($('#app'), false); show($('#gate'), false); show($('#denied'), false); show($('#login')); return; }
   me = (user.email || '').toLowerCase();
   show($('#login'), false); show($('#gate'), false); show($('#denied'), false);
@@ -319,23 +532,25 @@ function startListening() {
         if (ch.doc.metadata.hasPendingWrites) return;
         const d = ch.doc.data();
         if (d.updatedBy === editor() && ch.type !== 'removed') return;
-        const who = (d.updatedBy || 'Someone').split('@')[0];
-        msgs.push(ch.type === 'removed' ? `${d.name} was removed` : `${d.name} was ${ch.type === 'added' ? 'added' : 'updated'} by ${who}`);
+        const who = (d.updatedBy || t('Someone')).split('@')[0];
+        const key = ch.type === 'removed' ? '{0} was removed permanently' : d.deleted ? '{0} was deleted by {1}' : ch.type === 'added' ? '{0} was added by {1}' : '{0} was updated by {1}';
+        msgs.push(t(key, d.name, who));
       });
-      if (msgs.length) toast(msgs[0] + (msgs.length > 1 ? ` (+${msgs.length - 1} more)` : ''));
+      if (msgs.length) toast(msgs[0] + (msgs.length > 1 ? ` (+${msgs.length - 1})` : ''));
     }
     first = false;
-    people = new Map();
-    snap.forEach(d => people.set(d.id, { id: d.id, ...d.data() }));
+    all = new Map(); people = new Map();
+    snap.forEach(d => { const p = { id: d.id, ...d.data() }; all.set(d.id, p); if (!p.deleted) people.set(d.id, p); });
+    if (focusId && !people.has(focusId)) focusId = null;
     render();
     if (modalState?.kind === 'details') {
-      if (people.has(modalState.id)) openDetails(modalState.id, true); else { closeModal(); }
+      if (people.has(modalState.id)) openDetails(modalState.id, true); else closeModal();
     }
   }, err => {
     console.error(err);
     $('#liveDot').classList.add('off');
-    if (err.code === 'permission-denied') { if (unsub) { unsub(); unsub = null; } showGate('The family password has changed. Please enter the new one.'); }
-    else toast('Connection problem: ' + err.message);
+    if (err.code === 'permission-denied') { if (unsub) { unsub(); unsub = null; } showGate(t('The family password has changed. Please enter the new one.')); }
+    else toast(t('Connection problem: ') + err.message);
   });
 }
 
@@ -347,7 +562,7 @@ function initials(n) { return (n || '?').trim().split(/\s+/).slice(0, 2).map(w =
 function fmtDate(s) {
   if (!s) return '';
   const [y, m, d] = s.split('-').map(Number);
-  return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(lang === 'ms' ? 'ms-MY' : undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 }
 function lifespan(p) {
   const b = yr(p.birth), d = yr(p.death);
@@ -368,7 +583,8 @@ function photoSrc(u) {
   if (m) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w600`;
   return /^https?:\/\//i.test(u) ? u : '';
 }
-function shrinkImage(file, max = 360) {
+const imgOf = p => p.photoData || photoSrc(p.photo);
+function shrinkImage(file, max = 640) {
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => {
@@ -376,7 +592,7 @@ function shrinkImage(file, max = 360) {
       const w = Math.max(1, Math.round(img.width * k)), hh = Math.max(1, Math.round(img.height * k));
       const c = document.createElement('canvas'); c.width = w; c.height = hh;
       const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, hh); ctx.drawImage(img, 0, 0, w, hh);
-      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.82));
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.8));
     };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('bad image')); };
     img.src = url;
@@ -384,7 +600,7 @@ function shrinkImage(file, max = 360) {
 }
 function avatar(p, cls = '') {
   const d = h('div', { class: 'avatar ' + cls });
-  const s = p.photoData || photoSrc(p.photo);
+  const s = imgOf(p);
   if (s) {
     const img = h('img', { src: s, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
     img.onerror = () => { img.remove(); d.textContent = initials(p.name); };
@@ -407,13 +623,15 @@ function siblingsOf(id) {
 function relationSummary(p) {
   const out = [];
   const ps = parentsOfId(p.id).map(i => people.get(i).name);
-  if (ps.length) out.push('Child of ' + ps.join(' & '));
+  if (ps.length) out.push(t('Child of {0}', ps.join(' & ')));
   const ss = spousesOfId(p.id).map(i => people.get(i).name);
-  if (ss.length) out.push('Partner of ' + ss.join(' & '));
+  if (ss.length) out.push(t('Partner of {0}', ss.join(' & ')));
   return out.join(' · ');
 }
+const nameHas = (p, q) => p.name.toLowerCase().includes(q) || (p.nick || '').toLowerCase().includes(q);
+const displayName = p => p.nick ? `${p.name} (${p.nick})` : p.name;
 
-/* ---------- view switching + search ---------- */
+/* ---------- views, search, menu ---------- */
 function setView(v) {
   view = v; store.set('ft_view', v);
   $('#tabTree').classList.toggle('on', v === 'tree');
@@ -423,19 +641,14 @@ function setView(v) {
 }
 $('#tabTree').onclick = () => setView('tree');
 $('#tabList').onclick = () => setView('list');
-
-const matches = () => {
-  const q = query.trim().toLowerCase();
-  return q ? [...people.values()].filter(p => p.name.toLowerCase().includes(q)).sort(byName) : [];
-};
 $('#search').addEventListener('input', e => {
   query = e.target.value;
-  const box = $('#results');
-  if (view === 'tree' && query.trim()) {
-    const m = matches().slice(0, 8);
+  const box = $('#results'), q = query.trim().toLowerCase();
+  if (view === 'tree' && q) {
+    const m = [...people.values()].filter(p => nameHas(p, q)).sort(byName).slice(0, 8);
     box.replaceChildren(...(m.length ? m.map(p => h('button', { onclick: () => { box.hidden = true; locate(p.id); openDetails(p.id); } },
-      avatar(p), h('div', {}, h('div', { class: 'nm', text: p.name }), h('div', { class: 'sub muted', text: lifespan(p) }))))
-      : [h('div', { class: 'muted', style: 'padding:10px', text: 'No matches' })]));
+      avatar(p), h('div', {}, h('div', { class: 'nm', text: displayName(p) }), h('div', { class: 'sub muted', text: lifespan(p) }))))
+      : [h('div', { class: 'muted', style: 'padding:10px', text: t('No matches') })]));
     show(box);
   } else show(box, false);
   render();
@@ -446,7 +659,15 @@ document.addEventListener('click', e => {
 });
 $('#btnMenu').onclick = () => { const m = $('#menu'); show(m, m.hidden); };
 $('#btnAdd').onclick = () => openForm(null);
-$('#menuAdmins').onclick = () => { show($('#menu'), false); openAdmins(); };
+const menuDo = fn => () => { show($('#menu'), false); fn(); };
+$('#menuAdmins').onclick = menuDo(openAdmins);
+$('#mBirthdays').onclick = menuDo(openBirthdays);
+$('#mRelated').onclick = menuDo(() => openRelated());
+$('#mDeleted').onclick = menuDo(openDeleted);
+$('#mBackup').onclick = menuDo(downloadBackup);
+$('#mCsv').onclick = menuDo(downloadCsv);
+$('#mPrint').onclick = menuDo(printTree);
+$('#mRestore').onclick = menuDo(() => { $('#restoreFile').value = ''; $('#restoreFile').click(); });
 
 /* ---------- rendering ---------- */
 let didFit = false;
@@ -454,24 +675,55 @@ function render() {
   show($('#empty'), people.size === 0);
   if (view === 'tree') renderTree(); else renderList();
 }
-
 function renderList() {
   const box = $('#listView');
   const q = query.trim().toLowerCase();
-  const arr = [...people.values()].filter(p => !q || p.name.toLowerCase().includes(q)).sort(byName);
+  const arr = [...people.values()].filter(p => !q || nameHas(p, q)).sort(byName);
   box.replaceChildren(
-    h('div', { class: 'count', text: `${arr.length} ${arr.length === 1 ? 'person' : 'people'}` }),
-    ...arr.map(p => h('button', { class: 'item', onclick: () => openDetails(p.id) },
-      avatar(p),
-      h('div', {}, h('div', { class: 'nm', text: p.name }),
-        h('div', { class: 'sub', text: [lifespan(p), p.death ? 'deceased' : ''].filter(Boolean).join(' · ') }),
-        h('div', { class: 'sub', text: relationSummary(p) })))));
+    h('div', { class: 'count', text: `${arr.length} ${t(arr.length === 1 ? 'person' : 'people')}` }),
+    ...arr.map(p => {
+      const a = ageOf(p);
+      return h('button', { class: 'item', onclick: () => openDetails(p.id) },
+        avatar(p),
+        h('div', {}, h('div', { class: 'nm', text: displayName(p) }),
+          h('div', { class: 'sub', text: [lifespan(p), a !== '' ? t(p.death ? 'Aged {0}' : 'Age {0}', a) : '', p.death ? t('deceased') : ''].filter(Boolean).join(' · ') }),
+          h('div', { class: 'sub', text: relationSummary(p) })));
+    }));
 }
 
-/* tree layout: generations on rows, couples side by side, children centred below */
+/* which people are drawn: everyone, or one person's family, minus collapsed branches */
+function visibleMap() {
+  let base = people;
+  if (focusId && people.has(focusId)) {
+    const keep = new Set([focusId]);
+    let fr = [focusId];
+    while (fr.length) { const nx = []; fr.forEach(x => parentsOfId(x).forEach(p => { if (!keep.has(p)) { keep.add(p); nx.push(p); } })); fr = nx; }
+    fr = [focusId];
+    while (fr.length) { const nx = []; fr.forEach(x => childrenOf(x).forEach(c => { if (!keep.has(c)) { keep.add(c); nx.push(c); } })); fr = nx; }
+    [...keep].forEach(x => spousesOfId(x).forEach(s => keep.add(s)));
+    base = new Map([...people].filter(([id]) => keep.has(id)));
+  }
+  const hide = new Set();
+  collapsed.forEach(c => {
+    if (!base.has(c)) return;
+    let fr = [c];
+    while (fr.length) { const nx = []; fr.forEach(x => childrenOf(x).forEach(k => { if (base.has(k) && k !== c && !hide.has(k)) { hide.add(k); nx.push(k); } })); fr = nx; }
+  });
+  [...hide].forEach(x => spousesOfId(x).forEach(s => {
+    if (base.has(s) && !hide.has(s) && !collapsed.has(s) && !parentsOfId(s).some(p => base.has(p))) hide.add(s);
+  }));
+  const P = new Map([...base].filter(([id]) => !hide.has(id)));
+  return { P, base };
+}
+function countDesc(id, base) {
+  const seen = new Set(); let fr = [id];
+  while (fr.length) { const nx = []; fr.forEach(x => childrenOf(x).forEach(k => { if (base.has(k) && !seen.has(k)) { seen.add(k); nx.push(k); } })); fr = nx; }
+  return seen.size;
+}
+
+/* layout: generations on rows, couples side by side, children centred below the couple */
 const NW = 150, NH = 78, GX = 22, SX = 36, ROW = 190, PAD = 60;
-function layout() {
-  const P = people;
+function layout(P) {
   const adj = new Map(); P.forEach((_, id) => adj.set(id, new Set()));
   P.forEach(p => (p.spouses || []).forEach(s => { if (P.has(s) && s !== p.id) { adj.get(p.id).add(s); adj.get(s).add(p.id); } }));
   const parentsOf = p => (p.parents || []).filter(i => P.has(i) && i !== p.id);
@@ -528,16 +780,16 @@ function layout() {
   let W = PAD, H = PAD;
   pos.forEach(p => { W = Math.max(W, p.x + NW + PAD); H = Math.max(H, p.y + NH + PAD); });
 
-  // edges
   let d = '', dots = '';
   P.forEach(c => {
     const ps = parentsOf(c).filter(x => pos.has(x));
     if (!ps.length || !pos.has(c.id)) return;
     const cp = pos.get(c.id), tx = cp.x + NW / 2, ty = cp.y;
     let src;
-    if (ps.length === 2 && adj.get(ps[0]).has(ps[1]) && pos.get(ps[0]).y === pos.get(ps[1]).y) {
-      const a = pos.get(ps[0]), b = pos.get(ps[1]), l = a.x < b.x ? a : b;
-      src = [[l.x + NW + GX / 2, l.y + NH / 2]];
+    if (ps.length === 2 && pos.get(ps[0]).y === pos.get(ps[1]).y) {
+      const a = pos.get(ps[0]), b = pos.get(ps[1]), l = a.x < b.x ? a : b, r = a.x < b.x ? b : a;
+      const gap = r.x - (l.x + NW);
+      src = gap <= GX + 1 ? [[l.x + NW + gap / 2, l.y + NH / 2]] : [[(l.x + r.x) / 2 + NW / 2, l.y + NH]];
     } else src = ps.map(x => [pos.get(x).x + NW / 2, pos.get(x).y + NH]);
     src.forEach(([sx, sy]) => { const my = ty - 32; d += `M${sx} ${sy}V${my}H${tx}V${ty}`; dots += `<circle cx="${sx}" cy="${my}" r="4" fill="var(--edge)"/>`; });
   });
@@ -557,27 +809,43 @@ let worldSize = { W: 0, H: 0 };
 const applyT = () => { world.style.transform = `translate(${T.x}px,${T.y}px) scale(${T.k})`; };
 
 function renderTree() {
-  const { pos, W, H, d, sp, dots } = layout();
+  const { P, base } = visibleMap();
+  const { pos, W, H, d, sp, dots } = layout(P);
   const q = query.trim().toLowerCase();
   worldSize = { W, H };
   world.style.width = W + 'px'; world.style.height = H + 'px';
   const svg = `<svg width="${W}" height="${H}"><path d="${d}" fill="none" stroke="var(--edge)" stroke-width="2" stroke-linejoin="round"/><path d="${sp}" fill="none" stroke="#d2691e" stroke-width="3" stroke-linecap="round"/>${dots}</svg>`;
-  const cards = [...people.values()].filter(p => pos.has(p.id)).map(p => {
+  const cards = [...P.values()].filter(p => pos.has(p.id)).map(p => {
     const ps = pos.get(p.id);
-    const el = h('div', { class: 'card' + (p.death ? ' dead' : '') + (q && p.name.toLowerCase().includes(q) ? ' match' : ''), 'data-id': p.id, style: `left:${ps.x}px;top:${ps.y}px` },
-      avatar(p), h('div', { class: 'tx' }, h('div', { class: 'nm', text: p.name }), h('div', { class: 'yr', text: lifespan(p) })));
+    const el = h('div', { class: 'card' + (p.death ? ' dead' : '') + (q && nameHas(p, q) ? ' match' : '') + (p.id === focusId ? ' focus' : ''), 'data-id': p.id, style: `left:${ps.x}px;top:${ps.y}px` },
+      avatar(p), h('div', { class: 'tx' }, h('div', { class: 'nm', text: p.nick || p.name }), h('div', { class: 'yr', text: lifespan(p) })));
+    const grp = [p.id, ...spousesOfId(p.id)].filter(x => childrenOf(x).some(c => base.has(c))).sort();
+    if (grp.length && grp[0] === p.id) {
+      const isC = collapsed.has(p.id);
+      el.append(h('button', { class: 'tog', 'data-id': p.id, type: 'button', text: isC ? `＋${countDesc(p.id, base)}` : '−' }));
+    }
     return el;
   });
   world.innerHTML = svg; world.append(...cards);
+  const ban = $('#banner');
+  if (focusId && people.has(focusId)) {
+    $('#bannerText').textContent = t('Showing the family of {0}', people.get(focusId).name); $('#bannerBtn').textContent = t('Show everyone'); show(ban);
+  } else show(ban, false);
   if (!didFit && people.size) { fit(); didFit = true; }
   if (!people.size) didFit = false;
+}
+$('#bannerBtn').onclick = () => { focusId = null; collapsed.clear(); didFit = false; renderTree(); };
+function toggleBranch(id) {
+  const on = !collapsed.has(id);
+  [id, ...spousesOfId(id)].forEach(g => on ? collapsed.add(g) : collapsed.delete(g));
+  renderTree();
 }
 
 function fit() {
   const vw = vp.clientWidth, vh = vp.clientHeight, { W, H } = worldSize;
   if (!W) return;
   const k = Math.max(0.15, Math.min(1, vw / W, vh / H));
-  T.k = k; T.x = (vw - W * k) / 2; T.y = Math.max(0, (vh - H * k) / 2) ; applyT();
+  T.k = k; T.x = (vw - W * k) / 2; T.y = Math.max(0, (vh - H * k) / 2); applyT();
 }
 function zoomAt(cx, cy, f) {
   const nk = Math.min(2.5, Math.max(0.15, T.k * f)), r = nk / T.k;
@@ -585,7 +853,8 @@ function zoomAt(cx, cy, f) {
 }
 function locate(id) {
   if (view !== 'tree') setView('tree');
-  const { pos } = layout(); const p = pos.get(id); if (!p) return;
+  if (!visibleMap().P.has(id)) { focusId = null; collapsed.clear(); renderTree(); }
+  const { pos } = layout(visibleMap().P); const p = pos.get(id); if (!p) return;
   T.k = Math.max(T.k, 0.9);
   T.x = vp.clientWidth / 2 - (p.x + NW / 2) * T.k;
   T.y = vp.clientHeight / 3 - (p.y + NH / 2) * T.k;
@@ -596,12 +865,11 @@ $('#zOut').onclick = () => zoomAt(vp.clientWidth / 2, vp.clientHeight / 2, 1 / 1
 $('#zFit').onclick = fit;
 window.addEventListener('resize', () => { if (view === 'tree' && people.size && !didFit) fit(); });
 
-// pan / pinch / tap
-const ptrs = new Map(); let moved = 0, downCard = null, lastPinch = null;
+const ptrs = new Map(); let moved = 0, downCard = null, downTog = null, lastPinch = null;
 vp.addEventListener('pointerdown', e => {
   vp.setPointerCapture(e.pointerId);
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (ptrs.size === 1) { moved = 0; downCard = e.target.closest('.card'); lastPinch = null; }
+  if (ptrs.size === 1) { moved = 0; downTog = e.target.closest('.tog'); downCard = e.target.closest('.card'); lastPinch = null; }
   else moved = 99;
 });
 vp.addEventListener('pointermove', e => {
@@ -613,18 +881,18 @@ vp.addEventListener('pointermove', e => {
     const [a, b] = [...ptrs.values()];
     const dist = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
     const r = vp.getBoundingClientRect();
-    if (lastPinch) {
-      T.x += mx - lastPinch.mx; T.y += my - lastPinch.my;
-      zoomAt(mx - r.left, my - r.top, dist / lastPinch.dist);
-    }
+    if (lastPinch) { T.x += mx - lastPinch.mx; T.y += my - lastPinch.my; zoomAt(mx - r.left, my - r.top, dist / lastPinch.dist); }
     lastPinch = { dist, mx, my };
   }
 });
 const endPtr = e => {
   if (!ptrs.has(e.pointerId)) return;
   ptrs.delete(e.pointerId); lastPinch = null;
-  if (ptrs.size === 0 && e.type === 'pointerup' && moved < 8 && downCard) openDetails(downCard.dataset.id);
-  if (ptrs.size === 0) downCard = null;
+  if (ptrs.size === 0 && e.type === 'pointerup' && moved < 8) {
+    if (downTog) toggleBranch(downTog.dataset.id);
+    else if (downCard) openDetails(downCard.dataset.id);
+  }
+  if (ptrs.size === 0) { downCard = null; downTog = null; }
 };
 vp.addEventListener('pointerup', endPtr);
 vp.addEventListener('pointercancel', endPtr);
@@ -637,16 +905,22 @@ vp.addEventListener('wheel', e => {
 /* ---------- modal ---------- */
 function openModal(...content) {
   const sheet = $('#sheet');
-  sheet.replaceChildren(h('button', { class: 'close', 'aria-label': 'Close', onclick: () => { if (modalState?.kind === 'form' && !confirm('Close without saving? What you typed will be lost.')) return; closeModal(); }, text: '×' }),
+  sheet.replaceChildren(h('button', { class: 'close', 'aria-label': 'Close', onclick: () => { if (modalState?.kind === 'form' && !confirm(t('Close without saving? What you typed will be lost.'))) return; closeModal(); }, text: '×' }),
     ...content.flat().filter(c => c != null && c !== false));
   show($('#overlay')); sheet.scrollTop = 0;
 }
 function closeModal() { modalState = null; show($('#overlay'), false); }
 // Pop-up boxes only close with the × button or Cancel (never by clicking outside or pressing Escape)
 
+function openLightbox(src) {
+  const box = $('#lightbox');
+  box.replaceChildren(h('img', { src, alt: '' })); show(box);
+  box.onclick = () => show(box, false);
+}
+
 function relBlock(title, ids) {
   if (!ids.length) return null;
-  return h('div', { class: 'rel' }, h('h4', { text: title }),
+  return h('div', { class: 'rel' }, h('h4', { text: t(title) }),
     h('div', { class: 'chips' }, ids.map(i => h('button', { class: 'chip link', onclick: () => openDetails(i) }, people.get(i).name))));
 }
 
@@ -656,25 +930,32 @@ function openDetails(id, keepScroll) {
   modalState = { kind: 'details', id };
   const a = ageOf(p);
   const spouses = spousesOfId(id), kids = childrenOf(id);
+  const av = avatar(p, 'lg');
+  if (imgOf(p)) { av.classList.add('zoomable'); av.onclick = () => openLightbox(imgOf(p)); }
+  const facts = [p.birthPlace && t('Born in {0}', p.birthPlace), p.livesIn && t('Lives in {0}', p.livesIn), p.job && t('Works as {0}', p.job)].filter(Boolean);
   openModal(
-    h('div', { class: 'hero' }, avatar(p, 'lg'),
+    h('div', { class: 'hero' }, av,
       h('div', {}, h('div', { class: 'big', text: p.name }),
-        p.birth ? h('div', { class: 'muted', text: 'Born ' + fmtDate(p.birth) }) : null,
-        p.death ? h('div', { class: 'muted', text: 'Died ' + fmtDate(p.death) }) : null,
-        a !== '' ? h('div', { class: 'muted', text: p.death ? `Aged ${a}` : `Age ${a}` }) : null)),
+        p.nick ? h('div', { class: 'muted', text: '“' + p.nick + '”' }) : null,
+        p.birth ? h('div', { class: 'muted', text: t('Born {0}', fmtDate(p.birth)) }) : null,
+        p.death ? h('div', { class: 'muted', text: t('Died {0}', fmtDate(p.death)) }) : null,
+        a !== '' ? h('div', { class: 'muted', text: p.death ? t('Aged {0}', a) : t('Age {0}', a) }) : null)),
+    facts.length ? h('div', { class: 'facts' }, facts.map(f => h('div', { text: f }))) : null,
     p.bio ? h('div', { class: 'bio', text: p.bio }) : null,
     relBlock('Parents', parentsOfId(id)),
     relBlock('Spouse / partner', spouses),
     relBlock('Children', kids),
     relBlock('Siblings', siblingsOf(id)),
     h('div', { class: 'actions' },
-      h('button', { class: 'btn small', onclick: () => { closeModal(); locate(id); } }, '📍 Show in tree'),
-      h('button', { class: 'btn small', onclick: () => openForm(id) }, '✏️ Edit'),
-      h('button', { class: 'btn small', onclick: () => openForm(null, { parents: [id, ...(spouses.length === 1 ? spouses : [])] }) }, '＋ Child'),
-      h('button', { class: 'btn small', onclick: () => openForm(null, { spouses: [id] }) }, '＋ Spouse'),
-      h('button', { class: 'btn small', onclick: () => openForm(null, { children: [id] }) }, '＋ Parent'),
-      h('button', { class: 'btn small danger', onclick: () => removePerson(id) }, '🗑 Delete')),
-    p.updatedBy ? h('div', { class: 'hint', style: 'margin-top:12px', text: 'Last edited by ' + p.updatedBy }) : null
+      h('button', { class: 'btn small', onclick: () => { closeModal(); locate(id); } }, t('📍 Show in tree')),
+      h('button', { class: 'btn small', onclick: () => { closeModal(); focusId = id; collapsed.clear(); didFit = false; if (view !== 'tree') setView('tree'); else renderTree(); } }, t('👪 Only this family')),
+      h('button', { class: 'btn small', onclick: () => openRelated(id) }, t('🔗 Related to…')),
+      h('button', { class: 'btn small', onclick: () => openForm(id) }, t('✏️ Edit')),
+      h('button', { class: 'btn small', onclick: () => openForm(null, { parents: [id, ...(spouses.length === 1 ? spouses : [])] }) }, t('＋ Child')),
+      h('button', { class: 'btn small', onclick: () => openForm(null, { spouses: [id] }) }, t('＋ Spouse')),
+      h('button', { class: 'btn small', onclick: () => openForm(null, { children: [id] }) }, t('＋ Parent')),
+      h('button', { class: 'btn small danger', onclick: () => removePerson(id) }, t('🗑 Delete'))),
+    p.updatedBy ? h('div', { class: 'hint', style: 'margin-top:12px', text: t('Last edited by {0}', p.updatedBy) }) : null
   );
   $('#sheet').scrollTop = sc;
 }
@@ -684,9 +965,9 @@ function picker(title, { max = 99, initial = [], selfId = null }) {
   let sel = [...initial];
   const chips = h('div', { class: 'chips' }), select = h('select');
   const draw = () => {
-    chips.replaceChildren(...sel.map(id => h('span', { class: 'chip' }, people.get(id)?.name || '(missing)',
+    chips.replaceChildren(...sel.map(id => h('span', { class: 'chip' }, people.get(id)?.name || t('(missing)'),
       h('button', { type: 'button', 'aria-label': 'Remove', onclick: () => { sel = sel.filter(x => x !== id); draw(); } }, '×'))));
-    select.replaceChildren(h('option', { value: '' }, sel.length >= max ? `Maximum ${max}` : '＋ Add…'),
+    select.replaceChildren(h('option', { value: '' }, sel.length >= max ? t('Maximum {0}', max) : t('＋ Add…')),
       ...[...people.values()].filter(q => q.id !== selfId && !sel.includes(q.id)).sort(byName)
         .map(q => h('option', { value: q.id }, q.name + (q.birth ? ` (${yr(q.birth)})` : ''))));
     select.disabled = sel.length >= max;
@@ -700,24 +981,28 @@ function openForm(id, preset = {}) {
   const p = id ? people.get(id) : null;
   modalState = { kind: 'form', id };
   const pk = {
-    parents: picker('Parents (up to 2)', { max: 2, selfId: id, initial: p ? parentsOfId(id) : (preset.parents || []) }),
-    spouses: picker('Spouse / partner', { selfId: id, initial: p ? spousesOfId(id) : (preset.spouses || []) }),
-    children: picker('Children', { selfId: id, initial: p ? childrenOf(id) : (preset.children || []) })
+    parents: picker(t('Parents (up to 2)'), { max: 2, selfId: id, initial: p ? parentsOfId(id) : (preset.parents || []) }),
+    spouses: picker(t('Spouse / partner'), { selfId: id, initial: p ? spousesOfId(id) : (preset.spouses || []) }),
+    children: picker(t('Children'), { selfId: id, initial: p ? childrenOf(id) : (preset.children || []) })
   };
   const f = {
-    name: h('input', { required: true, maxlength: 120, value: p?.name || '', placeholder: 'e.g. Aisha binti Rahman' }),
+    name: h('input', { required: true, maxlength: 120, value: p?.name || '' }),
+    nick: h('input', { maxlength: 60, value: p?.nick || '' }),
     birth: h('input', { type: 'date', value: p?.birth || '' }),
     death: h('input', { type: 'date', value: p?.death || '' }),
-    photo: h('input', { type: 'url', value: p?.photo || '', placeholder: 'https://… (direct image link)' }),
-    bio: h('textarea', { maxlength: 5000, placeholder: 'Stories, places, occupation, notes…' })
+    birthPlace: h('input', { maxlength: 120, value: p?.birthPlace || '' }),
+    livesIn: h('input', { maxlength: 120, value: p?.livesIn || '' }),
+    job: h('input', { maxlength: 120, value: p?.job || '' }),
+    photo: h('input', { type: 'url', value: p?.photo || '' }),
+    bio: h('textarea', { maxlength: 5000, placeholder: t('Stories, places, occupation, notes…') })
   };
   f.bio.value = p?.bio || '';
   const err = h('div', { class: 'err' });
-  const saveBtn = h('button', { class: 'btn primary', type: 'submit' }, 'Save');
+  const saveBtn = h('button', { class: 'btn primary', type: 'submit' }, t('Save'));
   let photoData = p?.photoData || '';
   const prev = h('div', { class: 'avatar lg' });
   const fileIn = h('input', { type: 'file', accept: 'image/*' });
-  const rmBtn = h('button', { type: 'button', class: 'btn small', style: 'margin-top:8px', onclick: () => { photoData = ''; fileIn.value = ''; drawPrev(); } }, 'Remove photo');
+  const rmBtn = h('button', { type: 'button', class: 'btn small', style: 'margin-top:8px', onclick: () => { photoData = ''; fileIn.value = ''; drawPrev(); } }, t('Remove photo'));
   const drawPrev = () => {
     prev.replaceChildren();
     if (photoData) prev.append(h('img', { src: photoData, alt: '' }));
@@ -729,32 +1014,40 @@ function openForm(id, preset = {}) {
     const file = fileIn.files[0]; if (!file) return;
     err.textContent = '';
     try { photoData = await shrinkImage(file); drawPrev(); }
-    catch { err.textContent = 'Could not read that photo. Please try a different one.'; }
+    catch { err.textContent = t('Could not read that photo. Please try a different one.'); }
   };
+  const field = (label, el, hint) => [h('label', { text: t(label) }), el, hint ? h('div', { class: 'hint', text: t(hint) }) : null];
   const form = h('form', {
     onsubmit: async e => {
       e.preventDefault(); err.textContent = '';
       const name = f.name.value.trim();
-      if (!name) { err.textContent = 'Please enter a name.'; return; }
-      if (f.birth.value && f.death.value && f.death.value < f.birth.value) { err.textContent = 'Death date is before birth date.'; return; }
-      saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
+      if (!name) { err.textContent = t('Please enter a name.'); return; }
+      if (f.birth.value && f.death.value && f.death.value < f.birth.value) { err.textContent = t('Death date is before birth date.'); return; }
+      saveBtn.disabled = true; saveBtn.textContent = t('Saving…');
       try {
-        const newId = await savePerson(id, { name, birth: f.birth.value, death: f.death.value, photo: f.photo.value.trim(), photoData, bio: f.bio.value.trim() },
-          pk.parents.get(), pk.spouses.get(), pk.children.get());
-        toast('Saved'); openDetails(newId);
-      } catch (ex) { err.textContent = ex.message || String(ex); saveBtn.disabled = false; saveBtn.textContent = 'Save'; }
+        const newId = await savePerson(id, {
+          name, nick: f.nick.value.trim(), birth: f.birth.value, death: f.death.value,
+          birthPlace: f.birthPlace.value.trim(), livesIn: f.livesIn.value.trim(), job: f.job.value.trim(),
+          photo: f.photo.value.trim(), photoData, bio: f.bio.value.trim()
+        }, pk.parents.get(), pk.spouses.get(), pk.children.get());
+        toast(t('Saved')); openDetails(newId);
+      } catch (ex) { err.textContent = ex.message || String(ex); saveBtn.disabled = false; saveBtn.textContent = t('Save'); }
     }
   },
-    h('label', { text: 'Full name *' }), f.name,
-    h('div', { class: 'two' }, h('div', {}, h('label', { text: 'Birth date' }), f.birth), h('div', {}, h('label', { text: 'Death date (optional)' }), f.death)),
-    h('label', { text: 'Photo (optional)' }),
+    field('Full name *', f.name),
+    field('Nickname (optional)', f.nick),
+    h('div', { class: 'two' }, h('div', {}, field('Birth date', f.birth)), h('div', {}, field('Death date (optional)', f.death))),
+    field('Place of birth (optional)', f.birthPlace),
+    field('Lives in (optional)', f.livesIn),
+    field('Occupation (optional)', f.job),
+    h('label', { text: t('Photo (optional)') }),
     h('div', { class: 'row', style: 'gap:14px;align-items:flex-start' }, prev, h('div', { style: 'flex:1;min-width:0' }, fileIn, rmBtn)),
-    h('div', { class: 'hint', text: 'Choose a photo from your phone or computer. It is shrunk automatically and shown to everyone.' }),
-    h('label', { text: 'Bio / notes' }), f.bio,
+    h('div', { class: 'hint', text: t('Choose a photo from your phone or computer. It is shrunk automatically and shown to everyone.') }),
+    field('Bio / notes', f.bio),
     pk.parents.el, pk.spouses.el, pk.children.el,
     err,
-    h('div', { class: 'actions' }, saveBtn, h('button', { type: 'button', class: 'btn', onclick: () => id ? openDetails(id) : closeModal() }, 'Cancel')));
-  openModal(h('h2', { text: p ? 'Edit person' : 'Add person' }), form);
+    h('div', { class: 'actions' }, saveBtn, h('button', { type: 'button', class: 'btn', onclick: () => id ? openDetails(id) : closeModal() }, t('Cancel'))));
+  openModal(h('h2', { text: t(p ? 'Edit person' : 'Add person') }), form);
   drawPrev();
   if (!p) setTimeout(() => f.name.focus(), 50);
 }
@@ -764,24 +1057,24 @@ async function savePerson(id, fields, parents, spouses, children) {
   const pid = ref.id;
   const uniq = a => [...new Set(a)].filter(x => x !== pid && people.has(x));
   parents = uniq(parents); spouses = uniq(spouses); children = uniq(children);
-  if (parents.length > 2) throw new Error('A person can have at most 2 parents.');
+  if (parents.length > 2) throw new Error(t('A person can have at most 2 parents.'));
   const both = children.find(c => parents.includes(c));
-  if (both) throw new Error(`${people.get(both).name} can't be both a parent and a child.`);
+  if (both) throw new Error(t("{0} can't be both a parent and a child.", people.get(both).name));
   const anc = new Set();
   const walk = x => (people.get(x)?.parents || []).forEach(a => { if (!anc.has(a)) { anc.add(a); walk(a); } });
   parents.forEach(x => { anc.add(x); walk(x); });
   const loop = children.find(c => anc.has(c));
-  if (loop) throw new Error(`${people.get(loop).name} is an ancestor of ${fields.name}, so can't also be their child.`);
+  if (loop) throw new Error(t("{0} is an ancestor of {1}, so can't also be their child.", people.get(loop).name, fields.name));
 
   const oldSp = id ? spousesOfId(id) : [];
   const oldCh = id ? childrenOf(id) : [];
   const addCh = children.filter(c => !oldCh.includes(c));
-  const full = addCh.find(c => (people.get(c).parents || []).length >= 2);
-  if (full) throw new Error(`${people.get(full).name} already has 2 parents. Remove one first.`);
+  const full = addCh.find(c => (people.get(c).parents || []).filter(x => people.has(x)).length >= 2);
+  if (full) throw new Error(t('{0} already has 2 parents. Remove one first.', people.get(full).name));
 
   const stamp = { updatedAt: serverTimestamp(), updatedBy: editor() };
   const batch = writeBatch(db);
-  batch.set(ref, { ...fields, parents, spouses, ...stamp, ...(id ? {} : { createdAt: serverTimestamp() }) }, { merge: true });
+  batch.set(ref, { ...fields, parents, spouses, ...stamp, ...(id ? {} : { createdAt: serverTimestamp(), deleted: false }) }, { merge: true });
   spouses.filter(s => !oldSp.includes(s)).forEach(s => batch.update(doc(db, 'people', s), { spouses: arrayUnion(pid), ...stamp }));
   oldSp.filter(s => !spouses.includes(s)).forEach(s => batch.update(doc(db, 'people', s), { spouses: arrayRemove(pid), ...stamp }));
   addCh.forEach(c => batch.update(doc(db, 'people', c), { parents: arrayUnion(pid), ...stamp }));
@@ -790,62 +1083,221 @@ async function savePerson(id, fields, parents, spouses, children) {
   return pid;
 }
 
+/* ---------- delete (soft), restore, delete forever ---------- */
 async function removePerson(id) {
   const p = people.get(id); if (!p) return;
-  if (!confirm(`Delete ${p.name}? This removes them for everyone and unlinks them from relatives.`)) return;
+  if (!confirm(t('Move {0} to Recently deleted? Everyone will stop seeing them, but you can restore them later.', p.name))) return;
   try {
-    const batch = writeBatch(db);
-    batch.delete(doc(db, 'people', id));
-    const stamp = { updatedAt: serverTimestamp(), updatedBy: editor() };
-    people.forEach(q => {
-      if ((q.parents || []).includes(id)) batch.update(doc(db, 'people', q.id), { parents: arrayRemove(id), ...stamp });
-      if ((q.spouses || []).includes(id)) batch.update(doc(db, 'people', q.id), { spouses: arrayRemove(id), ...stamp });
-    });
-    await batch.commit();
-    closeModal(); toast(`${p.name} deleted`);
-  } catch (e) { toast('Could not delete: ' + e.message); }
+    await setDoc(doc(db, 'people', id), { deleted: true, deletedBy: editor(), deletedAt: serverTimestamp(), updatedAt: serverTimestamp(), updatedBy: editor() }, { merge: true });
+    closeModal(); toast(t('{0} moved to Recently deleted', p.name));
+  } catch (e) { toast(t('Could not delete: ') + e.message); }
+}
+function openDeleted() {
+  modalState = { kind: 'deleted' };
+  const err = h('div', { class: 'err' });
+  const list = h('div');
+  const draw = () => {
+    const rows = [...all.values()].filter(p => p.deleted).sort(byName);
+    list.replaceChildren(...(rows.length ? rows.map(p => h('div', { class: 'adminrow' },
+      h('div', {}, h('div', { style: 'font-weight:700', text: p.name }), h('div', { class: 'hint', text: t('Deleted by {0}', p.deletedBy || '?') })),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn small', onclick: async () => {
+          try { await setDoc(doc(db, 'people', p.id), { deleted: false, updatedAt: serverTimestamp(), updatedBy: editor() }, { merge: true }); toast(t('{0} restored', p.name)); setTimeout(draw, 150); } catch (e) { err.textContent = e.message; }
+        } }, t('Restore')),
+        isOwner ? h('button', { class: 'btn small danger', onclick: async () => {
+          if (!confirm(t('Permanently delete {0}? This cannot be undone.', p.name))) return;
+          try {
+            const batch = writeBatch(db); batch.delete(doc(db, 'people', p.id));
+            all.forEach(q => {
+              if ((q.parents || []).includes(p.id)) batch.update(doc(db, 'people', q.id), { parents: arrayRemove(p.id) });
+              if ((q.spouses || []).includes(p.id)) batch.update(doc(db, 'people', q.id), { spouses: arrayRemove(p.id) });
+            });
+            await batch.commit(); setTimeout(draw, 150);
+          } catch (e) { err.textContent = e.message; }
+        } }, t('Delete forever')) : null)))
+      : [h('div', { class: 'muted', text: t('Nothing has been deleted.') })]));
+  };
+  draw(); openModal(h('h2', { text: t('Recently deleted') }), list, err);
+  modalState.redraw = draw;
 }
 
-/* ---------- access (owners + family members who joined) ---------- */
+/* ---------- birthdays & ages ---------- */
+function nextBirthday(p) {
+  if (p.death || !p.birth) return null;
+  const [y, m, d] = p.birth.split('-').map(Number); if (!m || !d) return null;
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const mk = yy => { let dt = new Date(yy, m - 1, d); if (m === 2 && d === 29 && dt.getMonth() !== 1) dt = new Date(yy, 1, 28); return dt; };
+  let dt = mk(today.getFullYear()); if (dt < today) dt = mk(today.getFullYear() + 1);
+  return { dt, days: Math.round((dt - today) / 864e5), turning: dt.getFullYear() - y };
+}
+function openBirthdays() {
+  modalState = { kind: 'birthdays' };
+  const rows = [...people.values()].map(p => ({ p, nb: nextBirthday(p) })).filter(r => r.nb && r.nb.days <= 90).sort((a, b) => a.nb.days - b.nb.days);
+  openModal(h('h2', { text: t('Birthdays & ages') }), h('div', { class: 'hint', text: t('Coming up in the next 90 days') }),
+    ...(rows.length ? rows.map(({ p, nb }) => h('div', { class: 'bday' + (nb.days === 0 ? ' today' : '') },
+      h('button', { class: 'chip link', onclick: () => openDetails(p.id) }, displayName(p)),
+      h('div', { style: 'text-align:right' },
+        h('div', { class: 'when', text: nb.days === 0 ? t('Today 🎂') : nb.days === 1 ? t('Tomorrow') : t('In {0} days', nb.days) }),
+        h('div', { class: 'hint', text: `${nb.dt.toLocaleDateString(lang === 'ms' ? 'ms-MY' : undefined, { day: 'numeric', month: 'long' })} · ${t('turns {0}', nb.turning)}` }))))
+      : [h('p', { class: 'muted', text: t('No birthdays in the next 90 days.') })]));
+}
+
+/* ---------- how are we related ---------- */
+function upDist(id) {
+  const dist = new Map([[id, 0]]); let fr = [id];
+  while (fr.length) { const nx = []; fr.forEach(x => parentsOfId(x).forEach(p => { if (!dist.has(p)) { dist.set(p, dist.get(x) + 1); nx.push(p); } })); fr = nx; }
+  return dist;
+}
+function bloodRel(a, b) {
+  const da = upDist(a), db = upDist(b); let best = null;
+  da.forEach((x, id) => { if (db.has(id)) { const y = db.get(id); if (!best || x + y < best.x + best.y) best = { x, y, id }; } });
+  return best;
+}
+const greats = (n, w) => (n > 0 ? 'great-'.repeat(n) : '') + w;
+function kinTerm(r, a, b) {
+  const { x, y } = r;
+  const ms = n => (lang === 'ms' ? n : '');
+  if (x === 0 && y === 0) return t('same person');
+  if (y === 0) {
+    if (x === 1) return t('parent'); if (x === 2) return t('grandparent');
+    return lang === 'ms' ? t('great-grandparent') + (x > 3 ? ` (${t('{0} generations up', x)})` : '') : greats(x - 2, 'grandparent');
+  }
+  if (x === 0) {
+    if (y === 1) return t('child'); if (y === 2) return t('grandchild');
+    return lang === 'ms' ? t('great-grandchild') + (y > 3 ? ` (${t('{0} generations down', y)})` : '') : greats(y - 2, 'grandchild');
+  }
+  if (x === 1 && y === 1) {
+    const pa = parentsOfId(a), pb = parentsOfId(b);
+    return pa.length === 2 && pb.length === 2 && pa.every(p => pb.includes(p)) ? t('sibling') : t('half-sibling');
+  }
+  if (x === 1) return y === 2 ? t('nephew / niece') : (lang === 'ms' ? t('grand-nephew / grand-niece') + (y > 3 ? ` (${t('{0} generations down', y)})` : '') : greats(y - 3, 'grand-nephew / grand-niece'));
+  if (y === 1) return x === 2 ? t('uncle / aunt') : (lang === 'ms' ? t('great-uncle / great-aunt') + (x > 3 ? ` (${t('{0} generations up', x)})` : '') : greats(x - 3, 'great-uncle / great-aunt'));
+  const n = Math.min(x, y) - 1, rem = Math.abs(x - y);
+  const ord = i => lang === 'ms' ? (i === 1 ? '' : i === 2 ? ' dua kali' : i === 3 ? ' tiga kali' : ` ${i} kali`) : (i === 1 ? '1st ' : i === 2 ? '2nd ' : i === 3 ? '3rd ' : i + 'th ');
+  const base = lang === 'ms' ? t('cousin') + ord(n) : ord(n) + t('cousin');
+  return base + (rem ? ` (${t('{0} generation(s) apart', rem)})` : '');
+}
+function relationText(a, b) {
+  const A = people.get(a).name, B = people.get(b).name;
+  if (a === b) return t('{0} is {1}\'s {2}.', B, A, t('same person'));
+  if (spousesOfId(a).includes(b)) return t("{0} is {1}'s {2}.", B, A, t('spouse / partner'));
+  const r = bloodRel(a, b);
+  if (r) return t("{0} is {1}'s {2}.", B, A, kinTerm(r, a, b));
+  for (const s of spousesOfId(b)) { const rr = bloodRel(a, s); if (rr) return t('{0} is married to {1}, who is {2}\'s {3}.', B, people.get(s).name, A, kinTerm(rr, a, s)); }
+  for (const s of spousesOfId(a)) { const rr = bloodRel(s, b); if (rr) return t('{0} is married to {1}, and {2} is {1}\'s {3}.', A, people.get(s).name, B, kinTerm(rr, s, b)); }
+  return t('No family connection found yet. Check that parents and spouses are linked.');
+}
+function openRelated(preA) {
+  modalState = { kind: 'related' };
+  const opts = () => [h('option', { value: '' }, t('— choose —')), ...[...people.values()].sort(byName).map(p => h('option', { value: p.id }, p.name + (p.birth ? ` (${yr(p.birth)})` : '')))];
+  const sa = h('select', {}, opts()), sb = h('select', {}, opts());
+  const out = h('div', { class: 'answer', hidden: true });
+  if (preA) sa.value = preA;
+  const go = () => { if (sa.value && sb.value) { out.textContent = relationText(sa.value, sb.value); show(out); } else show(out, false); };
+  sa.onchange = go; sb.onchange = go;
+  openModal(h('h2', { text: t('How are we related?') }), h('p', { class: 'muted', text: t('Pick two people to see how they are related.') }),
+    h('label', { text: t('Person 1'), style: 'font-weight:600;display:block;margin:10px 0 4px' }), sa,
+    h('label', { text: t('Person 2'), style: 'font-weight:600;display:block;margin:10px 0 4px' }), sb, out);
+}
+
+/* ---------- backup, restore, CSV, print ---------- */
+function download(name, mime, content) {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+const stampName = () => new Date().toISOString().slice(0, 10);
+function downloadBackup() {
+  const data = { app: 'family-tree', version: 2, exportedAt: new Date().toISOString(),
+    people: [...all.values()].map(p => ({ id: p.id, name: p.name, nick: p.nick || '', birth: p.birth || '', death: p.death || '', photo: p.photo || '', photoData: p.photoData || '',
+      bio: p.bio || '', birthPlace: p.birthPlace || '', livesIn: p.livesIn || '', job: p.job || '', parents: p.parents || [], spouses: p.spouses || [], deleted: !!p.deleted })) };
+  download(`family-tree-backup-${stampName()}.json`, 'application/json', JSON.stringify(data));
+}
+function downloadCsv() {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const names = ids => (ids || []).filter(i => people.has(i)).map(i => people.get(i).name).join('; ');
+  const head = ['Name', 'Nickname', 'Birth date', 'Death date', 'Age', 'Parents', 'Spouse / partner', 'Children', 'Place of birth', 'Lives in', 'Occupation', 'Notes'];
+  const rows = [...people.values()].sort(byName).map(p => [p.name, p.nick, p.birth, p.death, ageOf(p), names(parentsOfId(p.id)), names(spousesOfId(p.id)), names(childrenOf(p.id)), p.birthPlace, p.livesIn, p.job, p.bio]);
+  download(`family-list-${stampName()}.csv`, 'text/csv;charset=utf-8', '\ufeff' + [head, ...rows].map(r => r.map(q).join(',')).join('\r\n'));
+}
+$('#restoreFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; if (!file) return;
+  if (!isOwner) { toast(t('Only the owner can restore a backup.')); return; }
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.app !== 'family-tree' || !Array.isArray(data.people)) throw new Error('bad');
+    const str = (v, n = 5000) => (typeof v === 'string' ? v.slice(0, n) : '');
+    const ids = v => (Array.isArray(v) ? v.filter(x => typeof x === 'string' && /^[\w-]{1,100}$/.test(x)) : []);
+    const list = data.people.filter(p => p && typeof p.id === 'string' && /^[\w-]{1,100}$/.test(p.id) && str(p.name).trim());
+    if (!confirm(t('Restore {0} people from this backup? People with the same ID are overwritten.', list.length))) return;
+    for (let i = 0; i < list.length; i += 400) {
+      const batch = writeBatch(db);
+      list.slice(i, i + 400).forEach(p => batch.set(doc(db, 'people', p.id), {
+        name: str(p.name, 120), nick: str(p.nick, 60), birth: str(p.birth, 10), death: str(p.death, 10), photo: str(p.photo, 500),
+        photoData: str(p.photoData, 900000).startsWith('data:image/') ? str(p.photoData, 900000) : '', bio: str(p.bio), birthPlace: str(p.birthPlace, 120),
+        livesIn: str(p.livesIn, 120), job: str(p.job, 120), parents: ids(p.parents).slice(0, 2), spouses: ids(p.spouses), deleted: !!p.deleted,
+        updatedAt: serverTimestamp(), updatedBy: editor()
+      }));
+      await batch.commit();
+    }
+    toast(t('Restored {0} people', list.length));
+  } catch (ex) { toast(ex.message === 'bad' || ex instanceof SyntaxError ? t('That is not a Family Tree backup file.') : ex.message); }
+});
+
+let savedT = null;
+function prepPrint() {
+  if (view !== 'tree') setView('tree');
+  savedT = { ...T };
+  const { W, H } = worldSize; const k = Math.min(1, 1040 / Math.max(W, 1), 660 / Math.max(H, 1));
+  T.x = 0; T.y = 0; T.k = k; applyT(); vp.style.height = Math.ceil(H * k) + 'px';
+  $('#printTitle').textContent = `${window.APP_TITLE || t('Family Tree')} — ${t('Printed {0}', new Date().toLocaleDateString(lang === 'ms' ? 'ms-MY' : undefined, { year: 'numeric', month: 'long', day: 'numeric' }))}`;
+}
+function restorePrint() { vp.style.height = ''; if (savedT) { Object.assign(T, savedT); applyT(); savedT = null; } }
+window.addEventListener('beforeprint', prepPrint);
+window.addEventListener('afterprint', restorePrint);
+window.__prepPrint = prepPrint; window.__restorePrint = restorePrint;
+function printTree() { if (view !== 'tree') setView('tree'); setTimeout(() => window.print(), 150); }
+
+/* ---------- who has access (owners and family members) ---------- */
 async function openAdmins() {
   modalState = { kind: 'admins' };
   const list = h('div'), mem = h('div'), err = h('div', { class: 'err' });
   const email = h('input', { type: 'email', placeholder: 'name@gmail.com', autocapitalize: 'none' });
   async function load() {
-    list.replaceChildren(h('div', { class: 'muted', text: 'Loading…' }));
-    mem.replaceChildren(h('div', { class: 'muted', text: 'Loading…' }));
+    list.replaceChildren(h('div', { class: 'muted', text: t('Loading…') }));
+    mem.replaceChildren(h('div', { class: 'muted', text: t('Loading…') }));
     try {
       const snap = await getDocs(collection(db, 'admins'));
       const rows = []; snap.forEach(d => rows.push(d.id)); rows.sort();
-      list.replaceChildren(...rows.map(em => h('div', { class: 'adminrow' }, h('span', { text: em + (em === me ? ' (you)' : '') }),
+      list.replaceChildren(...rows.map(em => h('div', { class: 'adminrow' }, h('span', { text: em + (em === me ? ' ' + t('(you)') : '') }),
         em === me ? null : h('button', { class: 'btn small danger', onclick: async () => {
-          if (!confirm(`Remove owner ${em}?`)) return;
+          if (!confirm(t('Remove owner {0}?', em))) return;
           try { await deleteDoc(doc(db, 'admins', em)); load(); } catch (e) { err.textContent = e.message; }
-        } }, 'Remove'))));
+        } }, t('Remove')))));
     } catch (e) { list.replaceChildren(); err.textContent = e.message; }
     try {
       const snap = await getDocs(collection(db, 'members'));
       const rows = []; snap.forEach(d => rows.push({ id: d.id, ...d.data() })); rows.sort((a, b) => (a.email || '').localeCompare(b.email || ''));
       mem.replaceChildren(...(rows.length ? rows.map(r => h('div', { class: 'adminrow' },
-        h('span', { text: `${r.name || '(no name)'} — ${r.email}` }),
+        h('span', { text: `${r.name || t('(no name)')} — ${r.email}` }),
         h('button', { class: 'btn small danger', onclick: async () => {
-          if (!confirm(`Remove ${r.email}? They will need the password again to rejoin.`)) return;
+          if (!confirm(t('Remove {0}? They will need the password again to rejoin.', r.email))) return;
           try { await deleteDoc(doc(db, 'members', r.id)); load(); } catch (e) { err.textContent = e.message; }
-        } }, 'Remove'))) : [h('div', { class: 'muted', text: 'Nobody has joined yet.' })]));
+        } }, t('Remove')))) : [h('div', { class: 'muted', text: t('Nobody has joined yet.') })]));
     } catch (e) { mem.replaceChildren(); err.textContent = e.message; }
   }
   const add = async ev => {
     ev.preventDefault(); err.textContent = '';
     const em = email.value.trim().toLowerCase();
-    if (!/^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(em)) { err.textContent = 'Enter a valid email address.'; return; }
+    if (!/^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(em)) { err.textContent = t('Enter a valid email address.'); return; }
     try { await setDoc(doc(db, 'admins', em), { addedBy: me, addedAt: serverTimestamp() }); email.value = ''; load(); }
     catch (e) { err.textContent = e.message; }
   };
-  openModal(h('h2', { text: 'Who has access' }),
-    h('h4', { class: 'muted', text: 'FAMILY MEMBERS WHO ENTERED THE PASSWORD' }), mem,
-    h('h4', { class: 'muted', style: 'margin-top:18px', text: 'OWNERS (SKIP THE PASSWORD, CAN MANAGE ACCESS)' }), list,
-    h('form', { onsubmit: add }, h('label', { text: 'Add another owner (Google email)' }), email,
-      h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'submit' }, 'Add owner'))),
+  openModal(h('h2', { text: t('Who has access') }),
+    h('h4', { class: 'muted', text: t('FAMILY MEMBERS WHO ENTERED THE PASSWORD') }), mem,
+    h('h4', { class: 'muted', style: 'margin-top:18px', text: t('OWNERS (SKIP THE PASSWORD, CAN MANAGE ACCESS)') }), list,
+    h('form', { onsubmit: add }, h('label', { text: t('Add another owner (Google email)'), style: 'font-weight:600;display:block;margin:12px 0 4px' }), email,
+      h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'submit' }, t('Add owner')))),
     err);
   load();
 }
