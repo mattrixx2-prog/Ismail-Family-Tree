@@ -586,7 +586,8 @@ vp.addEventListener('wheel', e => {
 /* ---------- modal ---------- */
 function openModal(...content) {
   const sheet = $('#sheet');
-  sheet.replaceChildren(h('button', { class: 'close', 'aria-label': 'Close', onclick: closeModal, text: '×' }), ...content);
+  sheet.replaceChildren(h('button', { class: 'close', 'aria-label': 'Close', onclick: closeModal, text: '×' }),
+    ...content.flat().filter(c => c != null && c !== false));
   show($('#overlay')); sheet.scrollTop = 0;
 }
 function closeModal() { modalState = null; show($('#overlay'), false); }
