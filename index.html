@@ -426,7 +426,15 @@ const MS = {
   "Add owner": "Tambah pemilik",
   "(you)": "(anda)",
   "No matches": "Tiada padanan",
-  "Show less": "Tunjuk kurang"
+  "Show less": "Tunjuk kurang",
+  "Former spouse / partner": "Bekas suami / isteri / pasangan",
+  "Former spouse / partner (divorced or separated)": "Bekas suami / isteri / pasangan (bercerai atau berpisah)",
+  "Former partner of {0}": "Bekas pasangan kepada {0}",
+  "former spouse / partner": "bekas suami atau isteri",
+  "Divorced / separated: {0}": "Bercerai / berpisah: {0}",
+  "Back to married: {0}": "Kembali berkahwin: {0}",
+  "Mark {0} and {1} as divorced or separated?": "Tandakan {0} dan {1} sebagai bercerai atau berpisah?",
+  "{0} can't be both a current and a former partner.": "{0} tidak boleh menjadi pasangan semasa dan bekas pasangan pada masa yang sama."
 };
 const t = (s, ...a) => { let r = (lang === 'ms' && MS[s]) || s; a.forEach((v, i) => { r = r.split('{' + i + '}').join(v); }); return r; };
 document.documentElement.lang = lang;
@@ -489,7 +497,7 @@ $('#gateOut').onclick = logout;
 
 function enterApp() {
   show($('#gate'), false); show($('#denied'), false); show($('#app'));
-  $('#menuWho').textContent = `${t('Signed in as')} ${me} · ${t('app version')} 8`;
+  $('#menuWho').textContent = `${t('Signed in as')} ${me} · ${t('app version')} 9`;
   show($('#menuAdmins'), isOwner); show($('#mRestore'), isOwner);
   startListening();
 }
@@ -615,6 +623,12 @@ const spousesOfId = id => {
   people.forEach(q => { if ((q.spouses || []).includes(id)) set.add(q.id); });
   return [...set];
 };
+const exesOfId = id => {
+  const set = new Set((people.get(id)?.exes || []).filter(i => people.has(i)));
+  people.forEach(q => { if ((q.exes || []).includes(id)) set.add(q.id); });
+  return [...set];
+};
+const partnersOfId = id => [...new Set([...spousesOfId(id), ...exesOfId(id)])];
 function siblingsOf(id) {
   const ps = parentsOfId(id), s = new Set();
   people.forEach(q => { if (q.id !== id && (q.parents || []).some(x => ps.includes(x))) s.add(q.id); });
@@ -626,6 +640,8 @@ function relationSummary(p) {
   if (ps.length) out.push(t('Child of {0}', ps.join(' & ')));
   const ss = spousesOfId(p.id).map(i => people.get(i).name);
   if (ss.length) out.push(t('Partner of {0}', ss.join(' & ')));
+  const xs = exesOfId(p.id).map(i => people.get(i).name);
+  if (xs.length) out.push(t('Former partner of {0}', xs.join(' & ')));
   return out.join(' · ');
 }
 const nameHas = (p, q) => p.name.toLowerCase().includes(q) || (p.nick || '').toLowerCase().includes(q);
@@ -700,7 +716,7 @@ function visibleMap() {
     while (fr.length) { const nx = []; fr.forEach(x => parentsOfId(x).forEach(p => { if (!keep.has(p)) { keep.add(p); nx.push(p); } })); fr = nx; }
     fr = [focusId];
     while (fr.length) { const nx = []; fr.forEach(x => childrenOf(x).forEach(c => { if (!keep.has(c)) { keep.add(c); nx.push(c); } })); fr = nx; }
-    [...keep].forEach(x => spousesOfId(x).forEach(s => keep.add(s)));
+    [...keep].forEach(x => partnersOfId(x).forEach(s => keep.add(s)));
     base = new Map([...people].filter(([id]) => keep.has(id)));
   }
   const hide = new Set();
@@ -709,7 +725,7 @@ function visibleMap() {
     let fr = [c];
     while (fr.length) { const nx = []; fr.forEach(x => childrenOf(x).forEach(k => { if (base.has(k) && k !== c && !hide.has(k)) { hide.add(k); nx.push(k); } })); fr = nx; }
   });
-  [...hide].forEach(x => spousesOfId(x).forEach(s => {
+  [...hide].forEach(x => partnersOfId(x).forEach(s => {
     if (base.has(s) && !hide.has(s) && !collapsed.has(s) && !parentsOfId(s).some(p => base.has(p))) hide.add(s);
   }));
   const P = new Map([...base].filter(([id]) => !hide.has(id)));
@@ -725,7 +741,12 @@ function countDesc(id, base) {
 const NW = 150, NH = 78, GX = 22, SX = 36, ROW = 190, PAD = 60;
 function layout(P) {
   const adj = new Map(); P.forEach((_, id) => adj.set(id, new Set()));
-  P.forEach(p => (p.spouses || []).forEach(s => { if (P.has(s) && s !== p.id) { adj.get(p.id).add(s); adj.get(s).add(p.id); } }));
+  const exPair = new Set(); const pk = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+  P.forEach(p => {
+    (p.spouses || []).forEach(s => { if (P.has(s) && s !== p.id) { adj.get(p.id).add(s); adj.get(s).add(p.id); } });
+    (p.exes || []).forEach(s => { if (P.has(s) && s !== p.id) { adj.get(p.id).add(s); adj.get(s).add(p.id); exPair.add(pk(p.id, s)); } });
+  });
+  P.forEach(p => (p.spouses || []).forEach(s => exPair.delete(pk(p.id, s))));
   const parentsOf = p => (p.parents || []).filter(i => P.has(i) && i !== p.id);
 
   const gen = new Map(); P.forEach((_, id) => gen.set(id, 0));
@@ -793,14 +814,15 @@ function layout(P) {
     } else src = ps.map(x => [pos.get(x).x + NW / 2, pos.get(x).y + NH]);
     src.forEach(([sx, sy]) => { const my = ty - 32; d += `M${sx} ${sy}V${my}H${tx}V${ty}`; dots += `<circle cx="${sx}" cy="${my}" r="4" fill="var(--edge)"/>`; });
   });
-  let sp = '';
+  let sp = '', ex = '';
   adj.forEach((set, a) => set.forEach(b => {
     if (a < b && pos.has(a) && pos.has(b)) {
       const pa = pos.get(a), pb = pos.get(b), l = pa.x < pb.x ? pa : pb, r = pa.x < pb.x ? pb : pa;
-      sp += `M${l.x + NW} ${l.y + NH / 2}L${r.x} ${r.y + NH / 2}`;
+      const seg = `M${l.x + NW} ${l.y + NH / 2}L${r.x} ${r.y + NH / 2}`;
+      if (exPair.has(pk(a, b))) ex += seg; else sp += seg;
     }
   }));
-  return { pos, W, H, d, sp, dots };
+  return { pos, W, H, d, sp, ex, dots };
 }
 
 const vp = $('#treeView'), world = $('#world');
@@ -810,16 +832,16 @@ const applyT = () => { world.style.transform = `translate(${T.x}px,${T.y}px) sca
 
 function renderTree() {
   const { P, base } = visibleMap();
-  const { pos, W, H, d, sp, dots } = layout(P);
+  const { pos, W, H, d, sp, ex, dots } = layout(P);
   const q = query.trim().toLowerCase();
   worldSize = { W, H };
   world.style.width = W + 'px'; world.style.height = H + 'px';
-  const svg = `<svg width="${W}" height="${H}"><path d="${d}" fill="none" stroke="var(--edge)" stroke-width="2" stroke-linejoin="round"/><path d="${sp}" fill="none" stroke="#d2691e" stroke-width="3" stroke-linecap="round"/>${dots}</svg>`;
+  const svg = `<svg width="${W}" height="${H}"><path d="${d}" fill="none" stroke="var(--edge)" stroke-width="2" stroke-linejoin="round"/><path d="${sp}" fill="none" stroke="#d2691e" stroke-width="3" stroke-linecap="round"/><path d="${ex}" fill="none" stroke="#8d9893" stroke-width="3" stroke-dasharray="4 4" stroke-linecap="round"/>${dots}</svg>`;
   const cards = [...P.values()].filter(p => pos.has(p.id)).map(p => {
     const ps = pos.get(p.id);
     const el = h('div', { class: 'card' + (p.death ? ' dead' : '') + (q && nameHas(p, q) ? ' match' : '') + (p.id === focusId ? ' focus' : ''), 'data-id': p.id, style: `left:${ps.x}px;top:${ps.y}px` },
       avatar(p), h('div', { class: 'tx' }, h('div', { class: 'nm', text: p.nick || p.name }), h('div', { class: 'yr', text: lifespan(p) })));
-    const grp = [p.id, ...spousesOfId(p.id)].filter(x => childrenOf(x).some(c => base.has(c))).sort();
+    const grp = [p.id, ...partnersOfId(p.id)].filter(x => childrenOf(x).some(c => base.has(c))).sort();
     if (grp.length && grp[0] === p.id) {
       const isC = collapsed.has(p.id);
       el.append(h('button', { class: 'tog', 'data-id': p.id, type: 'button', text: isC ? `＋${countDesc(p.id, base)}` : '−' }));
@@ -837,7 +859,7 @@ function renderTree() {
 $('#bannerBtn').onclick = () => { focusId = null; collapsed.clear(); didFit = false; renderTree(); };
 function toggleBranch(id) {
   const on = !collapsed.has(id);
-  [id, ...spousesOfId(id)].forEach(g => on ? collapsed.add(g) : collapsed.delete(g));
+  [id, ...partnersOfId(id)].forEach(g => on ? collapsed.add(g) : collapsed.delete(g));
   renderTree();
 }
 
@@ -929,7 +951,7 @@ function openDetails(id, keepScroll) {
   const sc = keepScroll ? $('#sheet').scrollTop : 0;
   modalState = { kind: 'details', id };
   const a = ageOf(p);
-  const spouses = spousesOfId(id), kids = childrenOf(id);
+  const spouses = spousesOfId(id), exes = exesOfId(id), kids = childrenOf(id);
   const av = avatar(p, 'lg');
   if (imgOf(p)) { av.classList.add('zoomable'); av.onclick = () => openLightbox(imgOf(p)); }
   const facts = [p.birthPlace && t('Born in {0}', p.birthPlace), p.livesIn && t('Lives in {0}', p.livesIn), p.job && t('Works as {0}', p.job)].filter(Boolean);
@@ -944,6 +966,10 @@ function openDetails(id, keepScroll) {
     p.bio ? h('div', { class: 'bio', text: p.bio }) : null,
     relBlock('Parents', parentsOfId(id)),
     relBlock('Spouse / partner', spouses),
+    relBlock('Former spouse / partner', exes),
+    (spouses.length || exes.length) ? h('div', { class: 'actions', style: 'margin-top:8px' },
+      spouses.map(s => h('button', { class: 'btn small', onclick: () => changeStatus(id, s, true) }, t('Divorced / separated: {0}', people.get(s).name))),
+      exes.map(s => h('button', { class: 'btn small', onclick: () => changeStatus(id, s, false) }, t('Back to married: {0}', people.get(s).name)))) : null,
     relBlock('Children', kids),
     relBlock('Siblings', siblingsOf(id)),
     h('div', { class: 'actions' },
@@ -983,6 +1009,7 @@ function openForm(id, preset = {}) {
   const pk = {
     parents: picker(t('Parents (up to 2)'), { max: 2, selfId: id, initial: p ? parentsOfId(id) : (preset.parents || []) }),
     spouses: picker(t('Spouse / partner'), { selfId: id, initial: p ? spousesOfId(id) : (preset.spouses || []) }),
+    exes: picker(t('Former spouse / partner (divorced or separated)'), { selfId: id, initial: p ? exesOfId(id) : (preset.exes || []) }),
     children: picker(t('Children'), { selfId: id, initial: p ? childrenOf(id) : (preset.children || []) })
   };
   const f = {
@@ -1029,7 +1056,7 @@ function openForm(id, preset = {}) {
           name, nick: f.nick.value.trim(), birth: f.birth.value, death: f.death.value,
           birthPlace: f.birthPlace.value.trim(), livesIn: f.livesIn.value.trim(), job: f.job.value.trim(),
           photo: f.photo.value.trim(), photoData, bio: f.bio.value.trim()
-        }, pk.parents.get(), pk.spouses.get(), pk.children.get());
+        }, pk.parents.get(), pk.spouses.get(), pk.exes.get(), pk.children.get());
         toast(t('Saved')); openDetails(newId);
       } catch (ex) { err.textContent = ex.message || String(ex); saveBtn.disabled = false; saveBtn.textContent = t('Save'); }
     }
@@ -1044,7 +1071,7 @@ function openForm(id, preset = {}) {
     h('div', { class: 'row', style: 'gap:14px;align-items:flex-start' }, prev, h('div', { style: 'flex:1;min-width:0' }, fileIn, rmBtn)),
     h('div', { class: 'hint', text: t('Choose a photo from your phone or computer. It is shrunk automatically and shown to everyone.') }),
     field('Bio / notes', f.bio),
-    pk.parents.el, pk.spouses.el, pk.children.el,
+    pk.parents.el, pk.spouses.el, pk.exes.el, pk.children.el,
     err,
     h('div', { class: 'actions' }, saveBtn, h('button', { type: 'button', class: 'btn', onclick: () => id ? openDetails(id) : closeModal() }, t('Cancel'))));
   openModal(h('h2', { text: t(p ? 'Edit person' : 'Add person') }), form);
@@ -1052,11 +1079,25 @@ function openForm(id, preset = {}) {
   if (!p) setTimeout(() => f.name.focus(), 50);
 }
 
-async function savePerson(id, fields, parents, spouses, children) {
+async function changeStatus(a, b, toEx) {
+  const A = people.get(a), B = people.get(b); if (!A || !B) return;
+  if (toEx && !confirm(t('Mark {0} and {1} as divorced or separated?', A.name, B.name))) return;
+  const stamp = { updatedAt: serverTimestamp(), updatedBy: editor() };
+  const [from, to] = toEx ? ['spouses', 'exes'] : ['exes', 'spouses'];
+  try {
+    const batch = writeBatch(db);
+    [[a, b], [b, a]].forEach(([x, y]) => batch.update(doc(db, 'people', x), { [from]: arrayRemove(y), [to]: arrayUnion(y), ...stamp }));
+    await batch.commit(); toast(t('Saved'));
+  } catch (e) { toast(e.message || String(e)); }
+}
+
+async function savePerson(id, fields, parents, spouses, exes, children) {
   const ref = id ? doc(db, 'people', id) : doc(collection(db, 'people'));
   const pid = ref.id;
   const uniq = a => [...new Set(a)].filter(x => x !== pid && people.has(x));
-  parents = uniq(parents); spouses = uniq(spouses); children = uniq(children);
+  parents = uniq(parents); spouses = uniq(spouses); exes = uniq(exes); children = uniq(children);
+  const dup = spouses.find(x => exes.includes(x));
+  if (dup) throw new Error(t("{0} can't be both a current and a former partner.", people.get(dup).name));
   if (parents.length > 2) throw new Error(t('A person can have at most 2 parents.'));
   const both = children.find(c => parents.includes(c));
   if (both) throw new Error(t("{0} can't be both a parent and a child.", people.get(both).name));
@@ -1067,6 +1108,7 @@ async function savePerson(id, fields, parents, spouses, children) {
   if (loop) throw new Error(t("{0} is an ancestor of {1}, so can't also be their child.", people.get(loop).name, fields.name));
 
   const oldSp = id ? spousesOfId(id) : [];
+  const oldEx = id ? exesOfId(id) : [];
   const oldCh = id ? childrenOf(id) : [];
   const addCh = children.filter(c => !oldCh.includes(c));
   const full = addCh.find(c => (people.get(c).parents || []).filter(x => people.has(x)).length >= 2);
@@ -1074,11 +1116,16 @@ async function savePerson(id, fields, parents, spouses, children) {
 
   const stamp = { updatedAt: serverTimestamp(), updatedBy: editor() };
   const batch = writeBatch(db);
-  batch.set(ref, { ...fields, parents, spouses, ...stamp, ...(id ? {} : { createdAt: serverTimestamp(), deleted: false }) }, { merge: true });
-  spouses.filter(s => !oldSp.includes(s)).forEach(s => batch.update(doc(db, 'people', s), { spouses: arrayUnion(pid), ...stamp }));
-  oldSp.filter(s => !spouses.includes(s)).forEach(s => batch.update(doc(db, 'people', s), { spouses: arrayRemove(pid), ...stamp }));
-  addCh.forEach(c => batch.update(doc(db, 'people', c), { parents: arrayUnion(pid), ...stamp }));
-  oldCh.filter(c => !children.includes(c)).forEach(c => batch.update(doc(db, 'people', c), { parents: arrayRemove(pid), ...stamp }));
+  batch.set(ref, { ...fields, parents, spouses, exes, ...stamp, ...(id ? {} : { createdAt: serverTimestamp(), deleted: false }) }, { merge: true });
+  const upd = new Map();
+  const op = (other, field, fn) => { const o = upd.get(other) || { ...stamp }; o[field] = fn; upd.set(other, o); };
+  spouses.filter(s => !oldSp.includes(s)).forEach(s => op(s, 'spouses', arrayUnion(pid)));
+  oldSp.filter(s => !spouses.includes(s)).forEach(s => op(s, 'spouses', arrayRemove(pid)));
+  exes.filter(s => !oldEx.includes(s)).forEach(s => op(s, 'exes', arrayUnion(pid)));
+  oldEx.filter(s => !exes.includes(s)).forEach(s => op(s, 'exes', arrayRemove(pid)));
+  addCh.forEach(c => op(c, 'parents', arrayUnion(pid)));
+  oldCh.filter(c => !children.includes(c)).forEach(c => op(c, 'parents', arrayRemove(pid)));
+  upd.forEach((data, other) => batch.update(doc(db, 'people', other), data));
   await batch.commit();
   return pid;
 }
@@ -1111,6 +1158,7 @@ function openDeleted() {
             all.forEach(q => {
               if ((q.parents || []).includes(p.id)) batch.update(doc(db, 'people', q.id), { parents: arrayRemove(p.id) });
               if ((q.spouses || []).includes(p.id)) batch.update(doc(db, 'people', q.id), { spouses: arrayRemove(p.id) });
+              if ((q.exes || []).includes(p.id)) batch.update(doc(db, 'people', q.id), { exes: arrayRemove(p.id) });
             });
             await batch.commit(); setTimeout(draw, 150);
           } catch (e) { err.textContent = e.message; }
@@ -1181,6 +1229,7 @@ function relationText(a, b) {
   const A = people.get(a).name, B = people.get(b).name;
   if (a === b) return t('{0} is {1}\'s {2}.', B, A, t('same person'));
   if (spousesOfId(a).includes(b)) return t("{0} is {1}'s {2}.", B, A, t('spouse / partner'));
+  if (exesOfId(a).includes(b)) return t("{0} is {1}'s {2}.", B, A, t('former spouse / partner'));
   const r = bloodRel(a, b);
   if (r) return t("{0} is {1}'s {2}.", B, A, kinTerm(r, a, b));
   for (const s of spousesOfId(b)) { const rr = bloodRel(a, s); if (rr) return t('{0} is married to {1}, who is {2}\'s {3}.', B, people.get(s).name, A, kinTerm(rr, a, s)); }
@@ -1210,14 +1259,14 @@ const stampName = () => new Date().toISOString().slice(0, 10);
 function downloadBackup() {
   const data = { app: 'family-tree', version: 2, exportedAt: new Date().toISOString(),
     people: [...all.values()].map(p => ({ id: p.id, name: p.name, nick: p.nick || '', birth: p.birth || '', death: p.death || '', photo: p.photo || '', photoData: p.photoData || '',
-      bio: p.bio || '', birthPlace: p.birthPlace || '', livesIn: p.livesIn || '', job: p.job || '', parents: p.parents || [], spouses: p.spouses || [], deleted: !!p.deleted })) };
+      bio: p.bio || '', birthPlace: p.birthPlace || '', livesIn: p.livesIn || '', job: p.job || '', parents: p.parents || [], spouses: p.spouses || [], exes: p.exes || [], deleted: !!p.deleted })) };
   download(`family-tree-backup-${stampName()}.json`, 'application/json', JSON.stringify(data));
 }
 function downloadCsv() {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const names = ids => (ids || []).filter(i => people.has(i)).map(i => people.get(i).name).join('; ');
-  const head = ['Name', 'Nickname', 'Birth date', 'Death date', 'Age', 'Parents', 'Spouse / partner', 'Children', 'Place of birth', 'Lives in', 'Occupation', 'Notes'];
-  const rows = [...people.values()].sort(byName).map(p => [p.name, p.nick, p.birth, p.death, ageOf(p), names(parentsOfId(p.id)), names(spousesOfId(p.id)), names(childrenOf(p.id)), p.birthPlace, p.livesIn, p.job, p.bio]);
+  const head = ['Name', 'Nickname', 'Birth date', 'Death date', 'Age', 'Parents', 'Spouse / partner', 'Former spouse / partner', 'Children', 'Place of birth', 'Lives in', 'Occupation', 'Notes'];
+  const rows = [...people.values()].sort(byName).map(p => [p.name, p.nick, p.birth, p.death, ageOf(p), names(parentsOfId(p.id)), names(spousesOfId(p.id)), names(exesOfId(p.id)), names(childrenOf(p.id)), p.birthPlace, p.livesIn, p.job, p.bio]);
   download(`family-list-${stampName()}.csv`, 'text/csv;charset=utf-8', '\ufeff' + [head, ...rows].map(r => r.map(q).join(',')).join('\r\n'));
 }
 $('#restoreFile').addEventListener('change', async e => {
@@ -1235,7 +1284,7 @@ $('#restoreFile').addEventListener('change', async e => {
       list.slice(i, i + 400).forEach(p => batch.set(doc(db, 'people', p.id), {
         name: str(p.name, 120), nick: str(p.nick, 60), birth: str(p.birth, 10), death: str(p.death, 10), photo: str(p.photo, 500),
         photoData: str(p.photoData, 900000).startsWith('data:image/') ? str(p.photoData, 900000) : '', bio: str(p.bio), birthPlace: str(p.birthPlace, 120),
-        livesIn: str(p.livesIn, 120), job: str(p.job, 120), parents: ids(p.parents).slice(0, 2), spouses: ids(p.spouses), deleted: !!p.deleted,
+        livesIn: str(p.livesIn, 120), job: str(p.job, 120), parents: ids(p.parents).slice(0, 2), spouses: ids(p.spouses), exes: ids(p.exes), deleted: !!p.deleted,
         updatedAt: serverTimestamp(), updatedBy: editor()
       }));
       await batch.commit();
