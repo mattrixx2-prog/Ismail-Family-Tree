@@ -497,7 +497,7 @@ $('#gateOut').onclick = logout;
 
 function enterApp() {
   show($('#gate'), false); show($('#denied'), false); show($('#app'));
-  $('#menuWho').textContent = `${t('Signed in as')} ${me} · ${t('app version')} 9`;
+  $('#menuWho').textContent = `${t('Signed in as')} ${me} · ${t('app version')} 10`;
   show($('#menuAdmins'), isOwner); show($('#mRestore'), isOwner);
   startListening();
 }
@@ -802,17 +802,46 @@ function layout(P) {
   pos.forEach(p => { W = Math.max(W, p.x + NW + PAD); H = Math.max(H, p.y + NH + PAD); });
 
   let d = '', dots = '';
+  // group children by their parents, then give families whose lines would overlap different heights
+  const fams = new Map();
   P.forEach(c => {
-    const ps = parentsOf(c).filter(x => pos.has(x));
+    const ps = parentsOf(c).filter(x => pos.has(x)).sort();
     if (!ps.length || !pos.has(c.id)) return;
-    const cp = pos.get(c.id), tx = cp.x + NW / 2, ty = cp.y;
-    let src;
-    if (ps.length === 2 && pos.get(ps[0]).y === pos.get(ps[1]).y) {
-      const a = pos.get(ps[0]), b = pos.get(ps[1]), l = a.x < b.x ? a : b, r = a.x < b.x ? b : a;
-      const gap = r.x - (l.x + NW);
-      src = gap <= GX + 1 ? [[l.x + NW + gap / 2, l.y + NH / 2]] : [[(l.x + r.x) / 2 + NW / 2, l.y + NH]];
-    } else src = ps.map(x => [pos.get(x).x + NW / 2, pos.get(x).y + NH]);
-    src.forEach(([sx, sy]) => { const my = ty - 32; d += `M${sx} ${sy}V${my}H${tx}V${ty}`; dots += `<circle cx="${sx}" cy="${my}" r="4" fill="var(--edge)"/>`; });
+    const cp = pos.get(c.id), key = ps.join('|') + '@' + cp.y;
+    let f = fams.get(key);
+    if (!f) {
+      let src;
+      if (ps.length === 2 && pos.get(ps[0]).y === pos.get(ps[1]).y) {
+        const a = pos.get(ps[0]), b = pos.get(ps[1]), l = a.x < b.x ? a : b, r = a.x < b.x ? b : a;
+        const gap = r.x - (l.x + NW);
+        src = gap <= GX + 1 ? [[l.x + NW + gap / 2, l.y + NH / 2]] : [[(l.x + r.x) / 2 + NW / 2, l.y + NH]];
+      } else src = ps.map(x => [pos.get(x).x + NW / 2, pos.get(x).y + NH]);
+      fams.set(key, f = { src, y: cp.y, kids: [] });
+    }
+    f.kids.push(cp.x + NW / 2);
+  });
+  const rows = new Map();
+  fams.forEach(f => {
+    const xs = [...f.kids, ...f.src.map(s => s[0])];
+    f.min = Math.min(...xs); f.max = Math.max(...xs);
+    if (!rows.has(f.y)) rows.set(f.y, []);
+    rows.get(f.y).push(f);
+  });
+  rows.forEach(list => {
+    const ends = [];
+    list.sort((a, b) => a.min - b.min).forEach(f => {
+      let i = ends.findIndex(end => end < f.min - 8);
+      if (i < 0) i = ends.length;
+      ends[i] = f.max; f.lane = i;
+    });
+    const step = Math.min(18, 66 / Math.max(1, ends.length - 1));
+    list.forEach(f => {
+      const my = f.y - 22 - f.lane * step;
+      f.src.forEach(([sx, sy]) => {
+        f.kids.forEach(tx => { d += `M${sx} ${sy}V${my}H${tx}V${f.y}`; });
+        dots += `<circle cx="${sx}" cy="${my}" r="4" fill="var(--edge)"/>`;
+      });
+    });
   });
   let sp = '', ex = '';
   adj.forEach((set, a) => set.forEach(b => {
@@ -1114,16 +1143,22 @@ async function savePerson(id, fields, parents, spouses, exes, children) {
   const full = addCh.find(c => (people.get(c).parents || []).filter(x => people.has(x)).length >= 2);
   if (full) throw new Error(t('{0} already has 2 parents. Remove one first.', people.get(full).name));
 
+  // links to people in "Recently deleted" are not shown in the form, so carry them over or a restore would lose them
+  const hidden = (who, key) => (all.get(who)?.[key] || []).filter(x => x !== pid && all.get(x)?.deleted);
+  const savedParents = [...new Set([...parents, ...hidden(pid, 'parents')])].slice(0, 2);
+  const savedSpouses = [...new Set([...spouses, ...hidden(pid, 'spouses').filter(x => !exes.includes(x))])];
+  const savedExes = [...new Set([...exes, ...hidden(pid, 'exes').filter(x => !savedSpouses.includes(x))])];
+
   const stamp = { updatedAt: serverTimestamp(), updatedBy: editor() };
   const batch = writeBatch(db);
-  batch.set(ref, { ...fields, parents, spouses, exes, ...stamp, ...(id ? {} : { createdAt: serverTimestamp(), deleted: false }) }, { merge: true });
+  batch.set(ref, { ...fields, parents: savedParents, spouses: savedSpouses, exes: savedExes, ...stamp, ...(id ? {} : { createdAt: serverTimestamp(), deleted: false }) }, { merge: true });
   const upd = new Map();
   const op = (other, field, fn) => { const o = upd.get(other) || { ...stamp }; o[field] = fn; upd.set(other, o); };
   spouses.filter(s => !oldSp.includes(s)).forEach(s => op(s, 'spouses', arrayUnion(pid)));
   oldSp.filter(s => !spouses.includes(s)).forEach(s => op(s, 'spouses', arrayRemove(pid)));
   exes.filter(s => !oldEx.includes(s)).forEach(s => op(s, 'exes', arrayUnion(pid)));
   oldEx.filter(s => !exes.includes(s)).forEach(s => op(s, 'exes', arrayRemove(pid)));
-  addCh.forEach(c => op(c, 'parents', arrayUnion(pid)));
+  addCh.forEach(c => op(c, 'parents', [...new Set([...parentsOfId(c), pid, ...hidden(c, 'parents')])].slice(0, 2)));
   oldCh.filter(c => !children.includes(c)).forEach(c => op(c, 'parents', arrayRemove(pid)));
   upd.forEach((data, other) => batch.update(doc(db, 'people', other), data));
   await batch.commit();
@@ -1216,7 +1251,7 @@ function kinTerm(r, a, b) {
   }
   if (x === 1 && y === 1) {
     const pa = parentsOfId(a), pb = parentsOfId(b);
-    return pa.length === 2 && pb.length === 2 && pa.every(p => pb.includes(p)) ? t('sibling') : t('half-sibling');
+    return pa.length === 2 && pb.length === 2 && !pa.every(p => pb.includes(p)) ? t('half-sibling') : t('sibling');
   }
   if (x === 1) return y === 2 ? t('nephew / niece') : (lang === 'ms' ? t('grand-nephew / grand-niece') + (y > 3 ? ` (${t('{0} generations down', y)})` : '') : greats(y - 3, 'grand-nephew / grand-niece'));
   if (y === 1) return x === 2 ? t('uncle / aunt') : (lang === 'ms' ? t('great-uncle / great-aunt') + (x > 3 ? ` (${t('{0} generations up', x)})` : '') : greats(x - 3, 'great-uncle / great-aunt'));
@@ -1255,7 +1290,7 @@ function download(name, mime, content) {
   const a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-const stampName = () => new Date().toISOString().slice(0, 10);
+const stampName = () => { const n = new Date(), z = v => String(v).padStart(2, '0'); return `${n.getFullYear()}-${z(n.getMonth() + 1)}-${z(n.getDate())}`; };
 function downloadBackup() {
   const data = { app: 'family-tree', version: 2, exportedAt: new Date().toISOString(),
     people: [...all.values()].map(p => ({ id: p.id, name: p.name, nick: p.nick || '', birth: p.birth || '', death: p.death || '', photo: p.photo || '', photoData: p.photoData || '',
@@ -1279,16 +1314,20 @@ $('#restoreFile').addEventListener('change', async e => {
     const ids = v => (Array.isArray(v) ? v.filter(x => typeof x === 'string' && /^[\w-]{1,100}$/.test(x)) : []);
     const list = data.people.filter(p => p && typeof p.id === 'string' && /^[\w-]{1,100}$/.test(p.id) && str(p.name).trim());
     if (!confirm(t('Restore {0} people from this backup? People with the same ID are overwritten.', list.length))) return;
-    for (let i = 0; i < list.length; i += 400) {
-      const batch = writeBatch(db);
-      list.slice(i, i + 400).forEach(p => batch.set(doc(db, 'people', p.id), {
+    // Firestore rejects a request over 10 MiB, so start a new batch well before that (photos are large)
+    let batch = writeBatch(db), count = 0, bytes = 0;
+    for (const p of list) {
+      const row = {
         name: str(p.name, 120), nick: str(p.nick, 60), birth: str(p.birth, 10), death: str(p.death, 10), photo: str(p.photo, 500),
         photoData: str(p.photoData, 900000).startsWith('data:image/') ? str(p.photoData, 900000) : '', bio: str(p.bio), birthPlace: str(p.birthPlace, 120),
-        livesIn: str(p.livesIn, 120), job: str(p.job, 120), parents: ids(p.parents).slice(0, 2), spouses: ids(p.spouses), exes: ids(p.exes), deleted: !!p.deleted,
-        updatedAt: serverTimestamp(), updatedBy: editor()
-      }));
-      await batch.commit();
+        livesIn: str(p.livesIn, 120), job: str(p.job, 120), parents: ids(p.parents).slice(0, 2), spouses: ids(p.spouses), exes: ids(p.exes), deleted: !!p.deleted
+      };
+      const size = new TextEncoder().encode(JSON.stringify(row)).length + 500;
+      if (count && (count >= 400 || bytes + size > 4000000)) { await batch.commit(); batch = writeBatch(db); count = 0; bytes = 0; }
+      batch.set(doc(db, 'people', p.id), { ...row, updatedAt: serverTimestamp(), updatedBy: editor() });
+      count++; bytes += size;
     }
+    if (count) await batch.commit();
     toast(t('Restored {0} people', list.length));
   } catch (ex) { toast(ex.message === 'bad' || ex instanceof SyntaxError ? t('That is not a Family Tree backup file.') : ex.message); }
 });
