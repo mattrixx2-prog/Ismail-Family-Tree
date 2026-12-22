@@ -131,7 +131,7 @@ form textarea{min-height:90px;resize:vertical}
   @page{size:A4 landscape;margin:8mm}
   :root{--bg:#fff;--panel:#fff;--text:#111;--muted:#555;--line:#bbb;--brand:#2f6f4f;--brand-2:#e6f2ea;--card:#fff;--edge:#667;--dead:#eee}
   html,body{height:auto;background:#fff}
-  header,.zoom,#overlay,#toast,#banner,#empty,#listView,.tog,#lightbox{display:none!important}
+  header,#backupBar,.zoom,#overlay,#toast,#banner,#empty,#listView,.tog,#lightbox{display:none!important}
   #app{display:block;height:auto}
   main{position:static;overflow:visible}
   #treeView{position:relative;inset:auto;overflow:hidden;background:none;width:100%}
@@ -213,6 +213,11 @@ form textarea{min-height:90px;resize:vertical}
       <button id="mBig"></button>
       <button id="mLang"></button>
       <button id="menuOut" data-t="Sign out">Sign out</button>
+    </div>
+    <div id="backupBar" class="row" hidden>
+      <span style="flex:1;font-size:.9rem" data-t="Time to download a backup.">Time to download a backup.</span>
+      <button class="btn small primary" id="backupNow" type="button" data-t="Download">Download</button>
+      <button class="btn small" id="backupLater" type="button" data-t="Later">Later</button>
     </div>
   </header>
   <main>
@@ -433,6 +438,17 @@ const MS = {
   "former spouse / partner": "bekas suami atau isteri",
   "Divorced / separated: {0}": "Bercerai / berpisah: {0}",
   "Back to married: {0}": "Kembali berkahwin: {0}",
+  "Time to download a backup.": "Sudah tiba masa untuk memuat turun sandaran.",
+  "Download": "Muat turun",
+  "Later": "Nanti",
+  "🕘 History": "🕘 Sejarah",
+  "Earlier versions of {0}": "Versi terdahulu {0}",
+  "Restores name, dates, photo and notes. Family links are not changed.": "Memulihkan nama, tarikh, gambar dan catatan. Hubungan keluarga tidak diubah.",
+  "Back": "Kembali",
+  "Before the change by {0}": "Sebelum diubah oleh {0}",
+  "Restore this earlier version of {0}?": "Pulihkan versi terdahulu {0} ini?",
+  "No earlier versions yet.": "Belum ada versi terdahulu.",
+  "Saved, but the old version could not be kept.": "Disimpan, tetapi versi lama tidak dapat disimpan.",
   "Mark {0} and {1} as divorced or separated?": "Tandakan {0} dan {1} sebagai bercerai atau berpisah?",
   "{0} can't be both a current and a former partner.": "{0} tidak boleh menjadi pasangan semasa dan bekas pasangan pada masa yang sama."
 };
@@ -497,7 +513,7 @@ $('#gateOut').onclick = logout;
 
 function enterApp() {
   show($('#gate'), false); show($('#denied'), false); show($('#app'));
-  $('#menuWho').textContent = `${t('Signed in as')} ${me} · ${t('app version')} 10`;
+  $('#menuWho').textContent = `${t('Signed in as')} ${me} · ${t('app version')} 11`;
   show($('#menuAdmins'), isOwner); show($('#mRestore'), isOwner);
   startListening();
 }
@@ -592,7 +608,7 @@ function photoSrc(u) {
   return /^https?:\/\//i.test(u) ? u : '';
 }
 const imgOf = p => p.photoData || photoSrc(p.photo);
-function shrinkImage(file, max = 640) {
+function shrinkImage(file, max = 440) {
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => {
@@ -600,7 +616,7 @@ function shrinkImage(file, max = 640) {
       const w = Math.max(1, Math.round(img.width * k)), hh = Math.max(1, Math.round(img.height * k));
       const c = document.createElement('canvas'); c.width = w; c.height = hh;
       const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, hh); ctx.drawImage(img, 0, 0, w, hh);
-      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.8));
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.75));
     };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('bad image')); };
     img.src = url;
@@ -687,7 +703,15 @@ $('#mRestore').onclick = menuDo(() => { $('#restoreFile').value = ''; $('#restor
 
 /* ---------- rendering ---------- */
 let didFit = false;
+const DAY = 864e5;
+function checkBackup() {
+  const due = Date.now() - Number(store.get('ft_backup_at', 0)) > 30 * DAY && Date.now() > Number(store.get('ft_backup_snooze', 0));
+  show($('#backupBar'), isOwner && people.size > 0 && due);
+}
+$('#backupNow').onclick = () => downloadBackup();
+$('#backupLater').onclick = () => { store.set('ft_backup_snooze', Date.now() + 7 * DAY); checkBackup(); };
 function render() {
+  checkBackup();
   show($('#empty'), people.size === 0);
   if (view === 'tree') renderTree(); else renderList();
 }
@@ -1009,6 +1033,7 @@ function openDetails(id, keepScroll) {
       h('button', { class: 'btn small', onclick: () => openForm(null, { parents: [id, ...(spouses.length === 1 ? spouses : [])] }) }, t('＋ Child')),
       h('button', { class: 'btn small', onclick: () => openForm(null, { spouses: [id] }) }, t('＋ Spouse')),
       h('button', { class: 'btn small', onclick: () => openForm(null, { children: [id] }) }, t('＋ Parent')),
+      h('button', { class: 'btn small', onclick: () => openHistory(id) }, t('🕘 History')),
       h('button', { class: 'btn small danger', onclick: () => removePerson(id) }, t('🗑 Delete'))),
     p.updatedBy ? h('div', { class: 'hint', style: 'margin-top:12px', text: t('Last edited by {0}', p.updatedBy) }) : null
   );
@@ -1149,6 +1174,7 @@ async function savePerson(id, fields, parents, spouses, exes, children) {
   const savedSpouses = [...new Set([...spouses, ...hidden(pid, 'spouses').filter(x => !exes.includes(x))])];
   const savedExes = [...new Set([...exes, ...hidden(pid, 'exes').filter(x => !savedSpouses.includes(x))])];
 
+  const before = id && people.has(id) ? detailsOf(people.get(id)) : null;
   const stamp = { updatedAt: serverTimestamp(), updatedBy: editor() };
   const batch = writeBatch(db);
   batch.set(ref, { ...fields, parents: savedParents, spouses: savedSpouses, exes: savedExes, ...stamp, ...(id ? {} : { createdAt: serverTimestamp(), deleted: false }) }, { merge: true });
@@ -1162,7 +1188,46 @@ async function savePerson(id, fields, parents, spouses, exes, children) {
   oldCh.filter(c => !children.includes(c)).forEach(c => op(c, 'parents', arrayRemove(pid)));
   upd.forEach((data, other) => batch.update(doc(db, 'people', other), data));
   await batch.commit();
+  if (before && changed(before, fields)) await keepVersion(pid, before);
   return pid;
+}
+
+/* ---------- edit history ---------- */
+const DETAIL_KEYS = ['name', 'nick', 'birth', 'death', 'birthPlace', 'livesIn', 'job', 'photo', 'photoData', 'bio'];
+const detailsOf = p => Object.fromEntries(DETAIL_KEYS.map(k => [k, p?.[k] || '']));
+const changed = (a, b) => DETAIL_KEYS.some(k => (a[k] || '') !== (b[k] || ''));
+// written after the save itself, so a problem here can never stop an edit
+async function keepVersion(id, old) {
+  try { await setDoc(doc(collection(db, 'people', id, 'history')), { ...old, savedAt: serverTimestamp(), savedBy: editor() }); }
+  catch (e) { console.warn('history not saved', e); toast(t('Saved, but the old version could not be kept.')); }
+}
+async function openHistory(id) {
+  const p = people.get(id); if (!p) return;
+  const state = modalState = { kind: 'history', id };
+  const list = h('div', {}, h('div', { class: 'muted', text: t('Loading…') }));
+  openModal(h('h2', { text: t('Earlier versions of {0}', p.name) }),
+    h('div', { class: 'hint', text: t('Restores name, dates, photo and notes. Family links are not changed.') }), list,
+    h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => openDetails(id) }, t('Back'))));
+  try {
+    const snap = await getDocs(collection(db, 'people', id, 'history'));
+    if (modalState !== state) return;
+    const rows = []; snap.forEach(d => rows.push(d.data()));
+    const when = v => v.savedAt?.toDate ? v.savedAt.toDate() : null;
+    rows.sort((a, b) => (when(b) || 0) - (when(a) || 0));
+    list.replaceChildren(...(rows.length ? rows.slice(0, 20).map(v => h('div', { class: 'adminrow' },
+      h('div', {}, h('div', { style: 'font-weight:700', text: v.name }),
+        h('div', { class: 'hint', text: [lifespan(v), v.livesIn, v.job].filter(Boolean).join(' · ') }),
+        h('div', { class: 'hint', text: t('Before the change by {0}', v.savedBy || '?') + (when(v) ? ' · ' + when(v).toLocaleString(lang === 'ms' ? 'ms-MY' : undefined) : '') })),
+      h('button', { class: 'btn small', onclick: async () => {
+        const cur = people.get(id); if (!cur || !confirm(t('Restore this earlier version of {0}?', cur.name))) return;
+        const before = detailsOf(cur);
+        try {
+          await setDoc(doc(db, 'people', id), { ...detailsOf(v), updatedAt: serverTimestamp(), updatedBy: editor() }, { merge: true });
+          await keepVersion(id, before); toast(t('Saved')); openDetails(id);
+        } catch (e) { toast(e.message || String(e)); }
+      } }, t('Restore'))))
+      : [h('div', { class: 'muted', text: t('No earlier versions yet.') })]));
+  } catch (e) { list.replaceChildren(h('div', { class: 'err', text: e.message || String(e) })); }
 }
 
 /* ---------- delete (soft), restore, delete forever ---------- */
@@ -1189,6 +1254,11 @@ function openDeleted() {
         isOwner ? h('button', { class: 'btn small danger', onclick: async () => {
           if (!confirm(t('Permanently delete {0}? This cannot be undone.', p.name))) return;
           try {
+            try {
+              const old = await getDocs(collection(db, 'people', p.id, 'history')), refs = [];
+              old.forEach(d => refs.push(doc(db, 'people', p.id, 'history', d.id)));
+              for (const r of refs) await deleteDoc(r);
+            } catch (e) { console.warn('history not removed', e); }
             const batch = writeBatch(db); batch.delete(doc(db, 'people', p.id));
             all.forEach(q => {
               if ((q.parents || []).includes(p.id)) batch.update(doc(db, 'people', q.id), { parents: arrayRemove(p.id) });
@@ -1296,6 +1366,7 @@ function downloadBackup() {
     people: [...all.values()].map(p => ({ id: p.id, name: p.name, nick: p.nick || '', birth: p.birth || '', death: p.death || '', photo: p.photo || '', photoData: p.photoData || '',
       bio: p.bio || '', birthPlace: p.birthPlace || '', livesIn: p.livesIn || '', job: p.job || '', parents: p.parents || [], spouses: p.spouses || [], exes: p.exes || [], deleted: !!p.deleted })) };
   download(`family-tree-backup-${stampName()}.json`, 'application/json', JSON.stringify(data));
+  store.set('ft_backup_at', Date.now()); checkBackup();
 }
 function downloadCsv() {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
