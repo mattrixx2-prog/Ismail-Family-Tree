@@ -67,6 +67,9 @@ main{flex:1;position:relative;overflow:hidden}
 #world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 #world svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .card{position:absolute;width:150px;height:78px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.12);display:flex;gap:8px;align-items:center;padding:8px;cursor:pointer}
+.fullnames .card{width:180px;height:100px}
+.fullnames .card .nm{font-size:12px;-webkit-line-clamp:4}
+.fullnames .card .avatar{width:34px;height:34px;font-size:.8rem}
 .card.dead{background:var(--dead)}
 .card.match{border-color:#e0a800;box-shadow:0 0 0 3px rgba(224,168,0,.45)}
 .card.focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-2)}
@@ -210,6 +213,7 @@ form textarea{min-height:90px;resize:vertical}
       <button id="mRestore" data-t="⬆ Restore from backup">⬆ Restore from backup</button>
       <button id="menuAdmins" data-t="Who has access">Who has access</button>
       <hr>
+      <button id="mFull" hidden></button>
       <button id="mBig"></button>
       <button id="mLang"></button>
       <button id="menuOut" data-t="Sign out">Sign out</button>
@@ -438,6 +442,8 @@ const MS = {
   "former spouse / partner": "bekas suami atau isteri",
   "Divorced / separated: {0}": "Bercerai / berpisah: {0}",
   "Back to married: {0}": "Kembali berkahwin: {0}",
+  "Full names only: on": "Nama penuh sahaja: hidup",
+  "Full names only: off": "Nama penuh sahaja: mati",
   "Time to download a backup.": "Sudah tiba masa untuk memuat turun sandaran.",
   "Download": "Muat turun",
   "Later": "Nanti",
@@ -513,8 +519,9 @@ $('#gateOut').onclick = logout;
 
 function enterApp() {
   show($('#gate'), false); show($('#denied'), false); show($('#app'));
-  $('#menuWho').textContent = `${t('Signed in as')} ${me} · ${t('app version')} 11`;
+  $('#menuWho').textContent = `${t('Signed in as')} ${me} · ${t('app version')} 12`;
   show($('#menuAdmins'), isOwner); show($('#mRestore'), isOwner);
+  show($('#mFull'), isOwner); setFullNames(isOwner && store.get('ft_full', '0') === '1'); render();
   startListening();
 }
 function showGate(msg) {
@@ -661,7 +668,15 @@ function relationSummary(p) {
   return out.join(' · ');
 }
 const nameHas = (p, q) => p.name.toLowerCase().includes(q) || (p.nick || '').toLowerCase().includes(q);
-const displayName = p => p.nick ? `${p.name} (${p.nick})` : p.name;
+// owner's choice on this device: show full names only, without nicknames
+let fullNames = false;
+function setFullNames(on) {
+  fullNames = on; NW = on ? 180 : 150; NH = on ? 100 : 78;
+  $('#world').classList.toggle('fullnames', on);
+  $('#mFull').textContent = '🪪 ' + t(on ? 'Full names only: on' : 'Full names only: off');
+}
+$('#mFull').onclick = () => { show($('#menu'), false); store.set('ft_full', fullNames ? '0' : '1'); setFullNames(!fullNames); didFit = false; render(); };
+const displayName = p => p.nick && !fullNames ? `${p.name} (${p.nick})` : p.name;
 
 /* ---------- views, search, menu ---------- */
 function setView(v) {
@@ -762,7 +777,8 @@ function countDesc(id, base) {
 }
 
 /* layout: generations on rows, couples side by side, children centred below the couple */
-const NW = 150, NH = 78, GX = 22, SX = 36, ROW = 190, PAD = 60;
+let NW = 150, NH = 78;
+const GX = 22, SX = 36, ROW = 190, PAD = 60;
 function layout(P) {
   const adj = new Map(); P.forEach((_, id) => adj.set(id, new Set()));
   const exPair = new Set(); const pk = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
@@ -893,7 +909,7 @@ function renderTree() {
   const cards = [...P.values()].filter(p => pos.has(p.id)).map(p => {
     const ps = pos.get(p.id);
     const el = h('div', { class: 'card' + (p.death ? ' dead' : '') + (q && nameHas(p, q) ? ' match' : '') + (p.id === focusId ? ' focus' : ''), 'data-id': p.id, style: `left:${ps.x}px;top:${ps.y}px` },
-      avatar(p), h('div', { class: 'tx' }, h('div', { class: 'nm', text: p.nick || p.name }), h('div', { class: 'yr', text: lifespan(p) })));
+      avatar(p), h('div', { class: 'tx' }, h('div', { class: 'nm', text: fullNames ? p.name : p.nick || p.name }), h('div', { class: 'yr', text: lifespan(p) })));
     const grp = [p.id, ...partnersOfId(p.id)].filter(x => childrenOf(x).some(c => base.has(c))).sort();
     if (grp.length && grp[0] === p.id) {
       const isC = collapsed.has(p.id);
