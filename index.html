@@ -21,12 +21,12 @@ window.APP_TITLE = "Family Tree";
 <style>
 :root{
   --bg:#f4f6f3; --panel:#ffffff; --text:#1d2a22; --muted:#6a7a70; --line:#cfd8d1;
-  --brand:#2f6f4f; --brand-2:#e6f2ea; --danger:#b3382c; --card:#ffffff; --edge:#8aa597; --shadow:0 2px 10px rgba(0,0,0,.12);
+  --brand:#2f6f4f; --brand-2:#e6f2ea; --danger:#b3382c; --card:#ffffff; --edge:#fff; --edge-bg:rgba(0,0,0,.6); --shadow:0 2px 10px rgba(0,0,0,.12);
   --dead:#eceeed; --veil:rgba(244,246,243,.35);
 }
 @media (prefers-color-scheme: dark){
   :root{ --bg:#121815; --panel:#1b231f; --text:#e8efe9; --muted:#97a69c; --line:#2e3b34;
-    --brand:#58b184; --brand-2:#22322a; --danger:#e57a6e; --card:#1f2a25; --edge:#5d786a; --shadow:0 2px 12px rgba(0,0,0,.5); --dead:#252e29; --veil:rgba(18,24,21,.55); }
+    --brand:#58b184; --brand-2:#22322a; --danger:#e57a6e; --card:#1f2a25; --edge:#fff; --shadow:0 2px 12px rgba(0,0,0,.5); --dead:#252e29; --veil:rgba(18,24,21,.55); }
 }
 *{box-sizing:border-box}
 html{font-size:16px}
@@ -132,7 +132,7 @@ form textarea{min-height:90px;resize:vertical}
 
 @media print{
   @page{size:A4 landscape;margin:8mm}
-  :root{--bg:#fff;--panel:#fff;--text:#111;--muted:#555;--line:#bbb;--brand:#2f6f4f;--brand-2:#e6f2ea;--card:#fff;--edge:#667;--dead:#eee}
+  :root{--bg:#fff;--panel:#fff;--text:#111;--muted:#555;--line:#bbb;--brand:#2f6f4f;--brand-2:#e6f2ea;--card:#fff;--edge:#667;--edge-bg:transparent;--dead:#eee}
   html,body{height:auto;background:#fff}
   header,#backupBar,.zoom,#overlay,#toast,#banner,#empty,#listView,.tog,#lightbox{display:none!important}
   #app{display:block;height:auto}
@@ -520,7 +520,7 @@ $('#gateOut').onclick = logout;
 
 function enterApp() {
   show($('#gate'), false); show($('#denied'), false); show($('#app'));
-  $('#menuWho').textContent = `${t('Signed in as')} ${me} · ${t('app version')} 15`;
+  $('#menuWho').textContent = `${t('Signed in as')} ${me} · ${t('app version')} 16`;
   show($('#menuAdmins'), isOwner); show($('#mRestore'), isOwner);
   show($('#mFull'), isOwner); setFullNames(isOwner && store.get('ft_full', '0') === '1'); render();
   startListening();
@@ -880,7 +880,7 @@ function layout(P) {
       const my = f.y - 22 - f.lane * step;
       f.src.forEach(([sx, sy]) => {
         f.kids.forEach(tx => { d += `M${sx} ${sy}V${my}H${tx}V${f.y}`; });
-        dots += `<circle cx="${sx}" cy="${my}" r="4" fill="var(--edge)"/>`;
+        dots += `<circle cx="${sx}" cy="${my}" r="4.5" fill="var(--edge)" stroke="var(--edge-bg)" stroke-width="2"/>`;
       });
     });
   });
@@ -906,7 +906,7 @@ function renderTree() {
   const q = query.trim().toLowerCase();
   worldSize = { W, H };
   world.style.width = W + 'px'; world.style.height = H + 'px';
-  const svg = `<svg width="${W}" height="${H}"><path d="${d}" fill="none" stroke="var(--edge)" stroke-width="2" stroke-linejoin="round"/><path d="${sp}" fill="none" stroke="#d2691e" stroke-width="3" stroke-linecap="round"/><path d="${ex}" fill="none" stroke="#8d9893" stroke-width="3" stroke-dasharray="4 4" stroke-linecap="round"/>${dots}</svg>`;
+  const svg = `<svg width="${W}" height="${H}"><path d="${d}" fill="none" stroke="var(--edge-bg)" stroke-width="6" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="var(--edge)" stroke-width="3" stroke-linejoin="round"/><path d="${sp}" fill="none" stroke="#d2691e" stroke-width="3" stroke-linecap="round"/><path d="${ex}" fill="none" stroke="#8d9893" stroke-width="3" stroke-dasharray="4 4" stroke-linecap="round"/>${dots}</svg>`;
   const cards = [...P.values()].filter(p => pos.has(p.id)).map(p => {
     const ps = pos.get(p.id);
     const el = h('div', { class: 'card' + (p.death ? ' dead' : '') + (q && nameHas(p, q) ? ' match' : '') + (p.id === focusId ? ' focus' : ''), 'data-id': p.id, style: `left:${ps.x}px;top:${ps.y}px` },
