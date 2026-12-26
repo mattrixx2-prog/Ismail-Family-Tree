@@ -63,7 +63,6 @@ header{background:var(--panel);border-bottom:1px solid var(--line);padding:8px 1
 .seg button.on{background:var(--brand);color:#fff}
 main{flex:1;position:relative;overflow:hidden}
 #treeView{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;background:linear-gradient(var(--veil),var(--veil)),var(--photo) center/cover no-repeat}
-@media (orientation:portrait){ #treeView{background-size:auto,100% auto;background-position:center,center bottom} }
 #treeView:active{cursor:grabbing}
 #world{position:absolute;left:0;top:0;transform-origin:0 0}
 #world svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
@@ -521,7 +520,7 @@ $('#gateOut').onclick = logout;
 
 function enterApp() {
   show($('#gate'), false); show($('#denied'), false); show($('#app'));
-  $('#menuWho').textContent = `${t('Signed in as')} ${me} · ${t('app version')} 14`;
+  $('#menuWho').textContent = `${t('Signed in as')} ${me} · ${t('app version')} 15`;
   show($('#menuAdmins'), isOwner); show($('#mRestore'), isOwner);
   show($('#mFull'), isOwner); setFullNames(isOwner && store.get('ft_full', '0') === '1'); render();
   startListening();
