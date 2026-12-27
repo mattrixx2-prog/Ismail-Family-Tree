@@ -128,6 +128,11 @@ form textarea{min-height:90px;resize:vertical}
 .answer{background:var(--brand-2);border-radius:12px;padding:12px 14px;margin-top:14px;font-weight:600}
 #lightbox{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:300;display:flex;align-items:center;justify-content:center;cursor:zoom-out;padding:16px}
 #lightbox img{max-width:100%;max-height:100%;border-radius:12px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}
+.shot{display:flex;flex-direction:column;gap:6px;text-align:center}
+.shot img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block;cursor:zoom-in}
+.shot .nm{font-size:.85rem;font-weight:600;line-height:1.2;word-break:break-word}
+.shot .btn{margin-top:auto;text-decoration:none;color:inherit}
 .printonly{display:none}
 
 @media print{
@@ -217,6 +222,7 @@ form textarea{min-height:90px;resize:vertical}
       <button id="mRestore" data-t="⬆ Restore from backup">⬆ Restore from backup</button>
       <button id="menuAdmins" data-t="Who has access">Who has access</button>
       <hr>
+      <button id="mGallery" data-t="📷 Photo gallery" hidden>📷 Photo gallery</button>
       <button id="mFull" hidden></button>
       <button id="mPhotoBg" hidden></button>
       <button id="mBig"></button>
@@ -449,6 +455,10 @@ const MS = {
   "Back to married: {0}": "Kembali berkahwin: {0}",
   "Background photo: on": "Gambar latar: hidup",
   "Background photo: off": "Gambar latar: mati",
+  "📷 Photo gallery": "📷 Galeri gambar",
+  "Photo gallery": "Galeri gambar",
+  "{0} of {1} people have a photo.": "{0} daripada {1} orang mempunyai gambar.",
+  "Save photo": "Simpan gambar",
   "Full names only: on": "Nama penuh sahaja: hidup",
   "Full names only: off": "Nama penuh sahaja: mati",
   "Time to download a backup.": "Sudah tiba masa untuk memuat turun sandaran.",
@@ -526,9 +536,9 @@ $('#gateOut').onclick = logout;
 
 function enterApp() {
   show($('#gate'), false); show($('#denied'), false); show($('#app'));
-  $('#menuWho').textContent = `${t('Signed in as')} ${me} · ${t('app version')} 18`;
+  $('#menuWho').textContent = `${t('Signed in as')} ${me} · ${t('app version')} 19`;
   show($('#menuAdmins'), isOwner); show($('#mRestore'), isOwner);
-  show($('#mFull'), isOwner); show($('#mPhotoBg'), isOwner); setPhotoBg(!isOwner || store.get('ft_bg', '1') !== '0'); setFullNames(isOwner && store.get('ft_full', '0') === '1'); render();
+  show($('#mGallery'), isOwner); show($('#mFull'), isOwner); show($('#mPhotoBg'), isOwner); setPhotoBg(!isOwner || store.get('ft_bg', '1') !== '0'); setFullNames(isOwner && store.get('ft_full', '0') === '1'); render();
   startListening();
 }
 function showGate(msg) {
@@ -1323,6 +1333,20 @@ function openBirthdays() {
         h('div', { class: 'hint', text: `${nb.dt.toLocaleDateString(lang === 'ms' ? 'ms-MY' : undefined, { day: 'numeric', month: 'long' })} · ${t('turns {0}', nb.turning)}` }))))
       : [h('p', { class: 'muted', text: t('No birthdays in the next 90 days.') })]));
 }
+
+/* ---------- photo gallery (owners) ---------- */
+function openGallery() {
+  modalState = { kind: 'gallery' };
+  const list = [...people.values()].filter(p => imgOf(p)).sort(byName);
+  const fileName = p => (p.name.replace(/[^\p{L}\p{N} ]+/gu, '').trim() || 'photo') + '.jpg';
+  openModal(h('h2', { text: t('Photo gallery') }),
+    h('div', { class: 'hint', text: t('{0} of {1} people have a photo.', list.length, people.size) }),
+    h('div', { class: 'gallery' }, list.map(p => h('div', { class: 'shot' },
+      h('img', { src: imgOf(p), alt: p.name, loading: 'lazy', referrerpolicy: 'no-referrer', onclick: () => openLightbox(imgOf(p)) }),
+      h('div', { class: 'nm', text: displayName(p) }),
+      p.photoData ? h('a', { class: 'btn small', href: p.photoData, download: fileName(p) }, t('Save photo')) : null))));
+}
+$('#mGallery').onclick = () => { show($('#menu'), false); openGallery(); };
 
 /* ---------- how are we related ---------- */
 function upDist(id) {
