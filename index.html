@@ -222,6 +222,7 @@ form textarea{min-height:90px;resize:vertical}
       <button id="mRestore" data-t="⬆ Restore from backup">⬆ Restore from backup</button>
       <button id="menuAdmins" data-t="Who has access">Who has access</button>
       <hr>
+      <button id="mContacts" data-t="📇 Download contacts (Excel)" hidden>📇 Download contacts (Excel)</button>
       <button id="mGallery" data-t="📷 Photo gallery" hidden>📷 Photo gallery</button>
       <button id="mFull" hidden></button>
       <button id="mPhotoBg" hidden></button>
@@ -459,6 +460,10 @@ const MS = {
   "Photo gallery": "Galeri gambar",
   "{0} of {1} people have a photo.": "{0} daripada {1} orang mempunyai gambar.",
   "Save photo": "Simpan gambar",
+  "Contact number (optional)": "Nombor telefon (pilihan)",
+  "Email (optional)": "E-mel (pilihan)",
+  "Address (optional)": "Alamat (pilihan)",
+  "📇 Download contacts (Excel)": "📇 Muat turun senarai telefon (Excel)",
   "Full names only: on": "Nama penuh sahaja: hidup",
   "Full names only: off": "Nama penuh sahaja: mati",
   "Time to download a backup.": "Sudah tiba masa untuk memuat turun sandaran.",
@@ -536,9 +541,9 @@ $('#gateOut').onclick = logout;
 
 function enterApp() {
   show($('#gate'), false); show($('#denied'), false); show($('#app'));
-  $('#menuWho').textContent = `${t('Signed in as')} ${me} · ${t('app version')} 19`;
+  $('#menuWho').textContent = `${t('Signed in as')} ${me} · ${t('app version')} 21`;
   show($('#menuAdmins'), isOwner); show($('#mRestore'), isOwner);
-  show($('#mGallery'), isOwner); show($('#mFull'), isOwner); show($('#mPhotoBg'), isOwner); setPhotoBg(!isOwner || store.get('ft_bg', '1') !== '0'); setFullNames(isOwner && store.get('ft_full', '0') === '1'); render();
+  show($('#mContacts'), isOwner); show($('#mGallery'), isOwner); show($('#mFull'), isOwner); show($('#mPhotoBg'), isOwner); setPhotoBg(!isOwner || store.get('ft_bg', '1') !== '0'); setFullNames(isOwner && store.get('ft_full', '0') === '1'); render();
   startListening();
 }
 function showGate(msg) {
@@ -1055,6 +1060,9 @@ function openDetails(id, keepScroll) {
         p.death ? h('div', { class: 'muted', text: t('Died {0}', fmtDate(p.death)) }) : null,
         a !== '' ? h('div', { class: 'muted', text: p.death ? t('Aged {0}', a) : t('Age {0}', a) }) : null)),
     facts.length ? h('div', { class: 'facts' }, facts.map(f => h('div', { text: f }))) : null,
+    p.phone ? h('div', { class: 'facts' }, '📞 ', h('a', { href: 'tel:' + p.phone.replace(/[^\d+]/g, ''), style: 'color:var(--brand);font-weight:700' }, p.phone)) : null,
+    p.email ? h('div', { class: 'facts' }, '✉️ ', h('a', { href: 'mailto:' + encodeURIComponent(p.email).replace('%40', '@'), style: 'color:var(--brand);font-weight:700;word-break:break-all' }, p.email)) : null,
+    p.address ? h('div', { class: 'facts', style: 'white-space:pre-wrap' }, '🏠 ' + p.address) : null,
     p.bio ? h('div', { class: 'bio', text: p.bio }) : null,
     relBlock('Parents', parentsOfId(id)),
     relBlock('Spouse / partner', spouses),
@@ -1113,10 +1121,14 @@ function openForm(id, preset = {}) {
     birthPlace: h('input', { maxlength: 120, value: p?.birthPlace || '' }),
     livesIn: h('input', { maxlength: 120, value: p?.livesIn || '' }),
     job: h('input', { maxlength: 120, value: p?.job || '' }),
+    phone: h('input', { type: 'tel', maxlength: 30, value: p?.phone || '' }),
+    email: h('input', { type: 'email', maxlength: 120, autocapitalize: 'none', value: p?.email || '' }),
+    address: h('textarea', { maxlength: 500, style: 'min-height:70px' }),
     photo: h('input', { type: 'url', value: p?.photo || '' }),
     bio: h('textarea', { maxlength: 5000, placeholder: t('Stories, places, occupation, notes…') })
   };
   f.bio.value = p?.bio || '';
+  f.address.value = p?.address || '';
   const err = h('div', { class: 'err' });
   const saveBtn = h('button', { class: 'btn primary', type: 'submit' }, t('Save'));
   let photoData = p?.photoData || '';
@@ -1147,7 +1159,7 @@ function openForm(id, preset = {}) {
       try {
         const newId = await savePerson(id, {
           name, nick: f.nick.value.trim(), birth: f.birth.value, death: f.death.value,
-          birthPlace: f.birthPlace.value.trim(), livesIn: f.livesIn.value.trim(), job: f.job.value.trim(),
+          birthPlace: f.birthPlace.value.trim(), livesIn: f.livesIn.value.trim(), job: f.job.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(), address: f.address.value.trim(),
           photo: f.photo.value.trim(), photoData, bio: f.bio.value.trim()
         }, pk.parents.get(), pk.spouses.get(), pk.exes.get(), pk.children.get());
         toast(t('Saved')); openDetails(newId);
@@ -1160,6 +1172,9 @@ function openForm(id, preset = {}) {
     field('Place of birth (optional)', f.birthPlace),
     field('Lives in (optional)', f.livesIn),
     field('Occupation (optional)', f.job),
+    field('Contact number (optional)', f.phone),
+    field('Email (optional)', f.email),
+    field('Address (optional)', f.address),
     h('label', { text: t('Photo (optional)') }),
     h('div', { class: 'row', style: 'gap:14px;align-items:flex-start' }, prev, h('div', { style: 'flex:1;min-width:0' }, fileIn, rmBtn)),
     h('div', { class: 'hint', text: t('Choose a photo from your phone or computer. It is shrunk automatically and shown to everyone.') }),
@@ -1232,7 +1247,7 @@ async function savePerson(id, fields, parents, spouses, exes, children) {
 }
 
 /* ---------- edit history ---------- */
-const DETAIL_KEYS = ['name', 'nick', 'birth', 'death', 'birthPlace', 'livesIn', 'job', 'photo', 'photoData', 'bio'];
+const DETAIL_KEYS = ['name', 'nick', 'birth', 'death', 'birthPlace', 'livesIn', 'job', 'phone', 'email', 'address', 'photo', 'photoData', 'bio'];
 const detailsOf = p => Object.fromEntries(DETAIL_KEYS.map(k => [k, p?.[k] || '']));
 const changed = (a, b) => DETAIL_KEYS.some(k => (a[k] || '') !== (b[k] || ''));
 // written after the save itself, so a problem here can never stop an edit
@@ -1261,7 +1276,7 @@ async function openHistory(id) {
         const cur = people.get(id); if (!cur || !confirm(t('Restore this earlier version of {0}?', cur.name))) return;
         const before = detailsOf(cur);
         try {
-          await setDoc(doc(db, 'people', id), { ...detailsOf(v), updatedAt: serverTimestamp(), updatedBy: editor() }, { merge: true });
+          await setDoc(doc(db, 'people', id), { ...detailsOf(v), phone: v.phone ?? cur.phone ?? '', email: v.email ?? cur.email ?? '', address: v.address ?? cur.address ?? '', updatedAt: serverTimestamp(), updatedBy: editor() }, { merge: true });
           await keepVersion(id, before); toast(t('Saved')); openDetails(id);
         } catch (e) { toast(e.message || String(e)); }
       } }, t('Restore'))))
@@ -1417,17 +1432,60 @@ const stampName = () => { const n = new Date(), z = v => String(v).padStart(2, '
 function downloadBackup() {
   const data = { app: 'family-tree', version: 2, exportedAt: new Date().toISOString(),
     people: [...all.values()].map(p => ({ id: p.id, name: p.name, nick: p.nick || '', birth: p.birth || '', death: p.death || '', photo: p.photo || '', photoData: p.photoData || '',
-      bio: p.bio || '', birthPlace: p.birthPlace || '', livesIn: p.livesIn || '', job: p.job || '', parents: p.parents || [], spouses: p.spouses || [], exes: p.exes || [], deleted: !!p.deleted })) };
+      bio: p.bio || '', birthPlace: p.birthPlace || '', livesIn: p.livesIn || '', job: p.job || '', phone: p.phone || '', email: p.email || '', address: p.address || '', parents: p.parents || [], spouses: p.spouses || [], exes: p.exes || [], deleted: !!p.deleted })) };
   download(`family-tree-backup-${stampName()}.json`, 'application/json', JSON.stringify(data));
   store.set('ft_backup_at', Date.now()); checkBackup();
 }
 function downloadCsv() {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const names = ids => (ids || []).filter(i => people.has(i)).map(i => people.get(i).name).join('; ');
-  const head = ['Name', 'Nickname', 'Birth date', 'Death date', 'Age', 'Parents', 'Spouse / partner', 'Former spouse / partner', 'Children', 'Place of birth', 'Lives in', 'Occupation', 'Notes'];
-  const rows = [...people.values()].sort(byName).map(p => [p.name, p.nick, p.birth, p.death, ageOf(p), names(parentsOfId(p.id)), names(spousesOfId(p.id)), names(exesOfId(p.id)), names(childrenOf(p.id)), p.birthPlace, p.livesIn, p.job, p.bio]);
-  download(`family-list-${stampName()}.csv`, 'text/csv;charset=utf-8', '\ufeff' + [head, ...rows].map(r => r.map(q).join(',')).join('\r\n'));
+  const head = ['Name', 'Nickname', 'Birth date', 'Death date', 'Age', 'Parents', 'Spouse / partner', 'Former spouse / partner', 'Children', 'Place of birth', 'Lives in', 'Occupation', 'Contact number', 'Email', 'Address', 'Notes'];
+  const contact = new Set(['Contact number', 'Email', 'Address']);
+  const rows = [...people.values()].sort(byName).map(p => [p.name, p.nick, p.birth, p.death, ageOf(p), names(parentsOfId(p.id)), names(spousesOfId(p.id)), names(exesOfId(p.id)), names(childrenOf(p.id)), p.birthPlace, p.livesIn, p.job, p.phone ? '\t' + p.phone : '', p.email, p.address, p.bio]);
+  download(`family-list-${stampName()}.csv`, 'text/csv;charset=utf-8', '\ufeff' + [head, ...rows].map(r => r.filter((_, i) => isOwner || !contact.has(head[i])).map(q).join(',')).join('\r\n'));
 }
+/* ---------- contacts as an Excel file (owners) ---------- */
+// a minimal .xlsx writer: a zip of XML files, stored without compression
+const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const crc32 = b => { let c = ~0; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0; };
+function zip(files) {
+  const enc = new TextEncoder(), out = [], dir = []; let at = 0;
+  const num = (v, n) => Array.from({ length: n }, (_, i) => (v >>> (8 * i)) & 255);
+  for (const [name, text] of files) {
+    const nm = enc.encode(name), data = enc.encode(text);
+    const common = [...num(20, 2), ...num(0x800, 2), ...num(0, 2), ...num(0, 2), ...num(0x21, 2), ...num(crc32(data), 4), ...num(data.length, 4), ...num(data.length, 4), ...num(nm.length, 2), ...num(0, 2)];
+    const local = new Uint8Array([...num(0x04034b50, 4), ...common]);
+    dir.push(new Uint8Array([...num(0x02014b50, 4), ...num(20, 2), ...common, ...num(0, 2), ...num(0, 2), ...num(0, 2), ...num(0, 4), ...num(at, 4)]), nm);
+    out.push(local, nm, data); at += local.length + nm.length + data.length;
+  }
+  const size = dir.reduce((a, b) => a + b.length, 0);
+  const end = new Uint8Array([...num(0x06054b50, 4), ...num(0, 4), ...num(files.length, 2), ...num(files.length, 2), ...num(size, 4), ...num(at, 4), ...num(0, 2)]);
+  return [...out, ...dir, end];
+}
+function downloadContacts() {
+  if (!isOwner) return;
+  const esc = v => String(v ?? '').replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const head = ['Name', 'Nickname', 'Contact number', 'Email', 'Address', 'Lives in'];
+  const rows = [head, ...[...people.values()].sort(byName).map(p => [p.name, p.nick, p.phone, p.email, p.address, p.livesIn])];
+  // every cell is text, so phone numbers keep their leading 0
+  const sheet = rows.map((r, i) => `<row r="${i + 1}">` + r.map((v, c) => `<c r="${'ABCDEF'[c]}${i + 1}" t="inlineStr" s="${i ? 2 : 1}"><is><t xml:space="preserve">${esc(v)}</t></is></c>`).join('') + '</row>').join('');
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', M = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', P = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const T = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+  const parts = zip([
+    ['[Content_Types].xml', `${X}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${T}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${T}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${T}.styles+xml"/></Types>`],
+    ['_rels/.rels', `${X}<Relationships xmlns="${P}"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `${X}<workbook xmlns="${M}" xmlns:r="${R}"><sheets><sheet name="Contacts" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `${X}<Relationships xmlns="${P}"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', `${X}<styleSheet xmlns="${M}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="49" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ['xl/worksheets/sheet1.xml', `${X}<worksheet xmlns="${M}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${[36, 18, 20, 30, 44, 20].map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sheet}</sheetData><autoFilter ref="A1:F${rows.length}"/></worksheet>`]
+  ]);
+  const url = URL.createObjectURL(new Blob(parts, { type: T + '.sheet' }));
+  const a = h('a', { href: url, download: `family-contacts-${stampName()}.xlsx` }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+$('#mContacts').onclick = () => { show($('#menu'), false); downloadContacts(); };
+
 $('#restoreFile').addEventListener('change', async e => {
   const file = e.target.files[0]; if (!file) return;
   if (!isOwner) { toast(t('Only the owner can restore a backup.')); return; }
@@ -1444,7 +1502,7 @@ $('#restoreFile').addEventListener('change', async e => {
       const row = {
         name: str(p.name, 120), nick: str(p.nick, 60), birth: str(p.birth, 10), death: str(p.death, 10), photo: str(p.photo, 500),
         photoData: str(p.photoData, 900000).startsWith('data:image/') ? str(p.photoData, 900000) : '', bio: str(p.bio), birthPlace: str(p.birthPlace, 120),
-        livesIn: str(p.livesIn, 120), job: str(p.job, 120), parents: ids(p.parents).slice(0, 2), spouses: ids(p.spouses), exes: ids(p.exes), deleted: !!p.deleted
+        livesIn: str(p.livesIn, 120), job: str(p.job, 120), phone: str(p.phone ?? all.get(p.id)?.phone, 30), email: str(p.email ?? all.get(p.id)?.email, 120), address: str(p.address ?? all.get(p.id)?.address, 500), parents: ids(p.parents).slice(0, 2), spouses: ids(p.spouses), exes: ids(p.exes), deleted: !!p.deleted
       };
       const size = new TextEncoder().encode(JSON.stringify(row)).length + 500;
       if (count && (count >= 400 || bytes + size > 4000000)) { await batch.commit(); batch = writeBatch(db); count = 0; bytes = 0; }
